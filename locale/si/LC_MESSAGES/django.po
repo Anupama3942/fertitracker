@@ -684,5 +684,302 @@ msgstr "ඔබට පොහොර නිකුත් කළ හැක්කේ �
 msgid "Only counter officers at the Agrarian Service Centre may update farmer phone numbers following in-person NIC verification."
 msgstr "ජාතික හැඳුනුම්පත පෞද්ගලිකව තහවුරු කිරීමෙන් පසු ගොවිජන සේවා මධ්‍යස්ථානයේ කවුන්ටර නිලධාරීන්ට පමණක් ගොවි දුරකථන අංක යාවත්කාලීන කළ හැකිය."
 
+msgid "Administrator Governance Dashboard"
+msgstr "පරිපාලක පාලන උපකරණ පුවරුව"
 
+msgid "Warehouse Logistics & Dispatch Dashboard"
+msgstr "ගබඩා මෙහෙයුම් සහ බෙදාහැරීමේ උපකරණ පුවරුව"
 
+msgid "ASC Head (OIC) Supervisory Dashboard"
+msgstr "ගොවිජන සේවා ප්‍රධානී අධීක්ෂණ උපකරණ පුවරුව"
+
+msgid "Agrarian Service Centre Counter Dashboard"
+msgstr "ගොවිජන සේවා මධ්‍යස්ථාන කවුන්ටර උපකරණ පුවරුව"
+
+msgid "Auditor Compliance & Oversight Dashboard"
+msgstr "විගණක අනුකූලතා සහ අධීක්ෂණ උපකරණ පුවරුව"
+
+msgid "National System Governance"
+msgstr "ජාතික පද්ධති පාලනය"
+
+msgid "Central Warehouse Operations"
+msgstr "මධ්‍යම ගබඩා මෙහෙයුම්"
+
+msgid "Authorized Officer-in-Charge (ASC Head)"
+msgstr "බලයලත් භාරකාර නිලධාරී (ASC ප්‍රධානී)"
+
+msgid "READ-ONLY COMPLIANCE MODE"
+msgstr "කියවීමට පමණක් වූ අනුකූලතා ප්‍රකාරය"
+
+msgid "Manage Officers & Passwords"
+msgstr "නිලධාරීන් සහ මුරපද කළමනාකරණය"
+
+msgid "Provision, deactivate, reset"
+msgstr "ගිණුම් සැකසීම, අක්‍රිය කිරීම, මුරපද යළි පිහිටුවීම"
+
+msgid "Manage Seasons (Maha/Yala)"
+msgstr "කන්න කළමනාකරණය (මහ/යල)"
+
+msgid "Open or lock distribution periods"
+msgstr "බෙදාහැරීමේ කාලසීමාවන් විවෘත කිරීම හෝ අගුළු දැමීම"
+
+msgid "Bulk Farmer CSV Import"
+msgstr "තොග ගොවි CSV ආයාත කිරීම"
+
+msgid "Upload quotas & farmer profiles"
+msgstr "පොහොර සහනාධාර සහ ගොවි තොරතුරු ඇතුළත් කිරීම"
+
+msgid "View Audit Trail (Read-Only)"
+msgstr "විගණන සටහන් බලන්න (කියවීමට පමණි)"
+
+msgid "Inspect immutable security logs"
+msgstr "ආරක්ෂක සහ මෙහෙයුම් ලඝු පරීක්ෂා කිරීම"
+
+msgid "Today's National Issuance"
+msgstr "අද දින ජාතික නිකුත් කිරීම්"
+
+msgid "Officer Accounts Provisioning Status"
+msgstr "නිලධාරී ගිණුම්වල තත්ත්වය"
+
+msgid "Active and deactivated accounts across functional roles."
+msgstr "විවිධ භූමිකාවන් යටතේ ක්‍රියාකාරී සහ අක්‍රිය ගිණුම්."
+
+msgid "Warehouse Officers"
+msgstr "ගබඩා නිලධාරීන්"
+
+msgid "ASC Counter Officers"
+msgstr "ගොවිජන සේවා කවුන්ටර නිලධාරීන්"
+
+msgid "ASC Heads (OICs)"
+msgstr "ගොවිජන සේවා ප්‍රධානීන් (OIC)"
+
+msgid "Auditors"
+msgstr "විගණකවරුන්"
+
+msgid "Manage Officers"
+msgstr "නිලධාරීන් කළමනාකරණය"
+
+msgid "active"
+msgstr "ක්‍රියාකාරී"
+
+msgid "inactive"
+msgstr "අක්‍රිය"
+
+msgid "Season Control (Maha / Yala)"
+msgstr "කන්න පාලනය (මහ / යල)"
+
+msgid "Only one season can be ACTIVE at a time. Closing a season locks fertilizer issuance."
+msgstr "එක් වරකදී ක්‍රියාකාරී විය හැක්කේ එක් කන්නයක් පමණි. කන්නය අවසන් කළ විට පොහොර නිකුත් කිරීම අගුළු වැටේ."
+
+msgid "Recent System Audit Trail"
+msgstr "මෑත පද්ධති විගණන සටහන්"
+
+msgid "Latest immutable security and administrative events."
+msgstr "නවතම ආරක්ෂක සහ පරිපාලන සිදුවීම්."
+
+msgid "Full Audit Trail"
+msgstr "සම්පූර්ණ විගණන ලේඛනය"
+
+msgid "Total Batches"
+msgstr "මුළු කාණ්ඩ සංඛ්‍යාව"
+
+msgid "Active Batches"
+msgstr "ක්‍රියාකාරී කාණ්ඩ"
+
+msgid "Unexpired stock"
+msgstr "කල් ඉකුත් නොවූ තොග"
+
+msgid "In Transit"
+msgstr "ප්‍රවාහනයේ පවතී"
+
+msgid "Awaiting ASC receiving"
+msgstr "ASC භාරගැනීම බලාපොරොත්තුවෙන්"
+
+msgid "Delivered Dispatches"
+msgstr "භාරදුන් තොග"
+
+msgid "Recent Warehouse Dispatches"
+msgstr "මෑත ගබඩා බෙදාහැරීම්"
+
+msgid "Outbound dispatches to Agrarian Service Centres."
+msgstr "ගොවිජන සේවා මධ්‍යස්ථාන වෙත පිටත් කළ තොග."
+
+msgid "Expired Stock Batches Eligible for Head Write-Off"
+msgstr "ප්‍රධානියාට ඉවත් කිරීමට සුදුසු කල් ඉකුත් වූ තොග"
+
+msgid "Past expiry date. Blocked from farmer issuance. Only the ASC Head may formally write off stock."
+msgstr "කල් ඉකුත් වූ දිනය ඉක්මවා ඇත. ගොවීන්ට නිකුත් කිරීම අවහිර කර ඇත. ASC ප්‍රධානියාට පමණක් තොග නිල වශයෙන් ඉවත් කළ හැකිය."
+
+msgid "Write Off Stock"
+msgstr "තොගය ඉවත් කරන්න"
+
+msgid "Are you sure you want to write off this expired stock batch?"
+msgstr "මෙම කල් ඉකුත් වූ තොග කාණ්ඩය ඉවත් කිරීමට ඔබට සහතිකද?"
+
+msgid "Total Usable Bags on Hand"
+msgstr "අතැති මුළු භාවිත කළ හැකි මිටි"
+
+msgid "Across all products in ASC"
+msgstr "මධ්‍යස්ථානයේ සියලුම පොහොර වර්ග සඳහා"
+
+msgid "Expiring within 30 Days"
+msgstr "දින 30ක් ඇතුළත කල් ඉකුත් වන"
+
+msgid "FEFO priority batches"
+msgstr "FEFO ප්‍රමුඛතා කාණ්ඩ"
+
+msgid "Low Stock Batches"
+msgstr "අඩු තොග පවතින කාණ්ඩ"
+
+msgid "Below 10 bags threshold"
+msgstr "මිටි 10 සීමාවට වඩා අඩු"
+
+msgid "Compliance & Audit Reports (Read-Only)"
+msgstr "අනුකූලතා සහ විගණන වාර්තා (කියවීමට පමණි)"
+
+msgid "Recent Discrepancies & Receiving Incidents"
+msgstr "මෑත විෂමතා සහ භාරගැනීමේ ගැටලු"
+
+msgid "Damaged or missing bags reported during receiving at ASCs."
+msgstr "ASC වෙත භාරගැනීමේදී වාර්තා වූ හානි වූ හෝ අඩු වූ මිටි."
+
+msgid "Security & Lockout Alerts"
+msgstr "ආරක්ෂක සහ අගුළු දැමීම් ඇඟවීම්"
+
+msgid "Inspect security events"
+msgstr "ආරක්ෂක සිදුවීම් පරීක්ෂා කරන්න"
+
+msgid "Batches with stock across ASCs"
+msgstr "මධ්‍යස්ථාන හරහා තොග සහිත කාණ්ඩ"
+
+msgid "Write-Off Expired Stock"
+msgstr "කල් ඉකුත් වූ තොග ඉවත් කිරීම"
+
+msgid "Formal ASC Head Disposal Authorization"
+msgstr "ASC ප්‍රධානියාගේ නිල බැහැර කිරීමේ අනුමැතිය"
+
+msgid "Close dialog"
+msgstr "සංවාද කොටුව වසන්න"
+
+msgid "Bags to Write Off"
+msgstr "ඉවත් කළ යුතු මිටි ගණන"
+
+msgid "Specify number of bags to write off (up to available stock)."
+msgstr "ඉවත් කළ යුතු මිටි ගණන සඳහන් කරන්න (ලබා ගත හැකි උපරිමය දක්වා)."
+
+msgid "Mandatory Justification Reason"
+msgstr "අනිවාර්ය සාධාරණීකරණ හේතුව"
+
+msgid "e.g., Authorized disposal of expired lot per Agrarian Development circular ref #2026/F-09."
+msgstr "උදා., ගොවිජන සංවර්ධන චක්‍රලේඛ අංක 2026/F-09 අනුව අනුමත බැහැර කිරීම."
+
+msgid "Required for immutable audit logging and separation of duties compliance."
+msgstr "වෙනස් කළ නොහැකි විගණන ලොගය සහ රාජකාරි වෙන්කිරීමේ අනුකූලතාව සඳහා අවශ්‍ය වේ."
+
+msgid "Confirm Write-Off"
+msgstr "ඉවත් කිරීම තහවුරු කරන්න"
+
+msgid "Eligible write-off range: 1 to"
+msgstr "ඉවත් කළ හැකි සීමාව: 1 සිට"
+
+msgid "bags."
+msgstr "මිටි දක්වා."
+
+msgid "DEMOCRATIC SOCIALIST REPUBLIC OF SRI LANKA"
+msgstr "ශ්‍රී ලංකා ප්‍රජාතාන්ත්‍රික සමාජවාදී ජනරජය"
+
+msgid "Ministry of Agriculture • Department of Agrarian Development"
+msgstr "කෘෂිකර්ම අමාත්‍යාංශය • ගොවිජන සංවර්ධන දෙපාර්තමේන්තුව"
+
+msgid "OFFICIAL FERTILIZER DISTRIBUTION RECEIPT"
+msgstr "නිල පොහොර බෙදාහැරීමේ රිසිට්පත"
+
+msgid "Voucher Ref"
+msgstr "වවුචර් අංකය"
+
+msgid "VERIFIED & ISSUED"
+msgstr "තහවුරු කර නිකුත් කරන ලදී"
+
+msgid "Beneficiary (Farmer) Details"
+msgstr "ප්‍රතිලාභී (ගොවි) තොරතුරු"
+
+msgid "National Identity Card (NIC)"
+msgstr "ජාතික හැඳුනුම්පත් අංකය (NIC)"
+
+msgid "ARPA Division"
+msgstr "කෘෂිකර්ම පර්යේෂණ හා නිෂ්පාදන සහකාර (ARPA) වසම"
+
+msgid "Remaining Season Quota"
+msgstr "කන්නයේ ඉතිරි සහනාධාර කෝටාව"
+
+msgid "Issuance & Traceability Details"
+msgstr "නිකුත් කිරීම සහ සොයා ගැනීමේ තොරතුරු"
+
+msgid "Issuing ASC Centre"
+msgstr "නිකුත් කළ ගොවිජන සේවා මධ්‍යස්ථානය"
+
+msgid "Cultivation Season"
+msgstr "වගා කන්නය"
+
+msgid "Item Description"
+msgstr "ද්‍රව්‍ය විස්තරය"
+
+msgid "Expiry Date (FEFO)"
+msgstr "කල් ඉකුත් වීමේ දිනය (FEFO)"
+
+msgid "Total Net Quantity Delivered"
+msgstr "බෙදාහැරි මුළු ශුද්ධ ප්‍රමාණය"
+
+msgid "Cryptographic Verification"
+msgstr "ගුප්තකේතන සත්‍යාපනය"
+
+msgid "Scan to verify genuine Ministry issuance on national ledger."
+msgstr "ජාතික ලෙජරයේ සැබෑ අමාත්‍යාංශ නිකුත් කිරීම සත්‍යාපනය කිරීමට ස්කෑන් කරන්න."
+
+msgid "Signature / Official Stamp"
+msgstr "අත්සන / නිල මුද්‍රාව"
+
+msgid "Beneficiary Farmer"
+msgstr "ප්‍රතිලාභී ගොවියා"
+
+msgid "Farmer Signature / Thumbprint"
+msgstr "ගොවි අත්සන / මාපටැඟිලි සලකුණ"
+
+msgid "System-generated immutable record • Department of Agrarian Development • Sri Lanka"
+msgstr "පද්ධතියෙන් ජනනය කරන ලද වෙනස් කළ නොහැකි වාර්තාව • ගොවිජන සංවර්ධන දෙපාර්තමේන්තුව • ශ්‍රී ලංකාව"
+
+msgid "Print / Download PDF"
+msgstr "මුද්‍රණය කරන්න / PDF බාගන්න"
+
+msgid "Back to Inventory & Dispatches"
+msgstr "නැවත තොග සහ බෙදාහැරීම් වෙත"
+
+msgid "Print Dispatch Manifest / GRN"
+msgstr "බෙදාහැරීමේ පත්‍රිකාව (GRN) මුද්‍රණය කරන්න"
+
+msgid "Warehouse Stock Dispatch Manifest & Goods Received Note (GRN)"
+msgstr "ගබඩා තොග බෙදාහැරීමේ පත්‍රිකාව සහ භාණ්ඩ ලැබීමේ සටහන (GRN)"
+
+msgid "WAREHOUSE STOCK DISPATCH"
+msgstr "ගබඩා තොග පිටත් කිරීම"
+
+msgid "Dispatched by (Warehouse Officer)"
+msgstr "පිටත් කළේ (ගබඩා නිලධාරී)"
+
+msgid "Signature / Date"
+msgstr "අත්සන / දිනය"
+
+msgid "Received by (ASC Officer / Head)"
+msgstr "භාරගත්තේ (ASC නිලධාරී / ප්‍රධානී)"
+
+msgid "Agrarian Service Centre"
+msgstr "ගොවිජන සේවා මධ්‍යස්ථානය"
+
+msgid "Toggle between standard and large readable font size"
+msgstr "සාමාන්‍ය සහ කියවීමට පහසු විශාල අකුරු ප්‍රමාණය අතර මාරු වන්න"
+
+msgid "Standard"
+msgstr "සාමාන්‍ය"
+
+msgid "Large (Active)"
+msgstr "විශාල (සක්‍රියයි)"

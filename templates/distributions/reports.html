@@ -20,7 +20,7 @@
 
     <div class="flex flex-wrap gap-2 print:hidden">
       <a
-        href="{% url 'export_report_csv' %}?type={{ report_type }}&q={{ q }}&date={{ date_filter }}&asc={{ asc_id }}&season={{ season_id }}&product={{ product_id }}&issue_method={{ issue_method }}&status={{ status_filter }}"
+        href="{% url 'export_report_csv' %}?type={{ report_type }}{% if q %}&q={{ q }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if asc_id %}&asc={{ asc_id }}{% endif %}{% if season_id %}&season={{ season_id }}{% endif %}{% if product_id %}&product={{ product_id }}{% endif %}{% if issue_method %}&issue_method={{ issue_method }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
         class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 px-4 rounded-xl shadow transition"
       >
         📥 {% trans "Export CSV" %} ({{ report_type|title }})

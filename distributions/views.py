@@ -16,7 +16,7 @@ from accounts.decorators import role_required, require_asc_head, forbid_response
 from accounts.permissions import can_approve_assisted_request
 from accounts.models import User
 from core.models import Season, FertilizerProduct, ASCCentre
-from core.validators import validate_sri_lankan_nic, validate_sri_lankan_phone
+from core.validators import validate_sri_lankan_nic, validate_sri_lankan_phone, parse_int_param
 from core.security import mask_phone_number
 from farmers.models import Farmer, QRToken, FarmerEntitlement
 from .models import FertilizerDistribution, AuditLog, AssistedIssueApproval, SMSOutbox
@@ -124,14 +124,41 @@ def asc_scanner_view(request):
 def distribution_receipt_view(request, receipt_number):
     """
     Display the digital receipt for an issued fertilizer distribution (FR-18).
+    Includes cryptographic verification hash and scannable validation QR code.
     """
+    import hashlib
+    from inventory.services import generate_qr_base64
+    from farmers.models import FarmerEntitlement
+
     distribution = get_object_or_404(
-        FertilizerDistribution.objects.select_related('farmer', 'asc_centre', 'batch__product', 'season', 'issued_by'),
+        FertilizerDistribution.objects.select_related(
+            'farmer', 'asc_centre', 'batch__product', 'season', 'issued_by',
+            'assisted_approval__approved_by'
+        ),
         receipt_number=receipt_number
     )
     if request.user.role == 'FARMER' and distribution.farmer.user_id != request.user.id:
         return render(request, '403.html', status=403)
-    return render(request, 'distributions/receipt.html', {'distribution': distribution})
+
+    entitlement = FarmerEntitlement.objects.filter(
+        farmer=distribution.farmer,
+        season=distribution.season,
+        product=distribution.batch.product
+    ).first()
+
+    verification_data = f"LK-FERTI:{distribution.receipt_number}|{distribution.farmer.masked_nic}|{distribution.quantity_kg}KG|{distribution.batch.batch_number}|{distribution.distributed_at.strftime('%Y%m%d%H%M%S')}"
+    receipt_hash = hashlib.sha256(verification_data.encode('utf-8')).hexdigest().upper()
+    qr_payload = f"https://fertitracker.agrarian.gov.lk/verify/{distribution.receipt_number}?hash={receipt_hash[:16]}"
+    qr_base64 = generate_qr_base64(qr_payload)
+
+    context = {
+        'distribution': distribution,
+        'entitlement': entitlement,
+        'receipt_hash': receipt_hash,
+        'qr_base64': qr_base64,
+    }
+    return render(request, 'distributions/receipt.html', context)
+
 
 
 @role_required('ADMIN', 'AUDITOR')
@@ -141,7 +168,7 @@ def audit_logs_view(request):
     Strictly read-only: no edit or delete capability.
     Filterable by user, action, date range, and keyword search. Supports CSV export with UTF-8 BOM.
     """
-    user_id = request.GET.get('user')
+    user_id = parse_int_param(request.GET.get('user'))
     action_filter = request.GET.get('action', '').strip()
     start_date = request.GET.get('start_date', '').strip()
     end_date = request.GET.get('end_date', '').strip()
@@ -180,7 +207,7 @@ def audit_logs_view(request):
         'logs': logs_qs[:200],
         'total_count': logs_qs.count(),
         'users': User.objects.all().order_by('username'),
-        'selected_user': user_id,
+        'selected_user': str(user_id) if user_id else '',
         'action_filter': action_filter,
         'start_date': start_date,
         'end_date': end_date,
@@ -294,12 +321,16 @@ def reports_and_search_view(request):
     today = timezone.localdate()
     q = request.GET.get('q', '').strip()
     date_filter = request.GET.get('date', '').strip()
-    season_id = request.GET.get('season')
-    asc_id = request.GET.get('asc')
-    product_id = request.GET.get('product')
-    issue_method = request.GET.get('issue_method')
-    status_filter = request.GET.get('status')
-    report_type = request.GET.get('type', 'distributions')
+    season_id = parse_int_param(request.GET.get('season'))
+    asc_id = parse_int_param(request.GET.get('asc'))
+    product_id = parse_int_param(request.GET.get('product'))
+    issue_method = request.GET.get('issue_method', '').strip()
+    if issue_method.lower() in ('none', 'all'):
+        issue_method = ''
+    status_filter = request.GET.get('status', '').strip()
+    if status_filter.lower() in ('none', 'all'):
+        status_filter = ''
+    report_type = request.GET.get('type', 'distributions').strip() or 'distributions'
 
     distributions = FertilizerDistribution.objects.select_related(
         'farmer', 'asc_centre', 'batch__product', 'season', 'issued_by'
@@ -381,9 +412,9 @@ def reports_and_search_view(request):
     context = {
         'q': q,
         'date_filter': date_filter,
-        'season_id': season_id,
-        'asc_id': asc_id,
-        'product_id': product_id,
+        'season_id': str(season_id) if season_id else '',
+        'asc_id': str(asc_id) if asc_id else '',
+        'product_id': str(product_id) if product_id else '',
         'issue_method': issue_method,
         'status_filter': status_filter,
         'report_type': report_type,
@@ -406,14 +437,18 @@ def export_report_csv(request):
     of Sinhala, Tamil, and English Unicode text.
     """
     from inventory.models import StockDispatch, ASCStock
-    report_type = request.GET.get('type', 'distributions')
+    report_type = request.GET.get('type', 'distributions').strip() or 'distributions'
     q = request.GET.get('q', '').strip()
     date_filter = request.GET.get('date', '').strip()
-    asc_id = request.GET.get('asc')
-    season_id = request.GET.get('season')
-    product_id = request.GET.get('product')
-    issue_method = request.GET.get('issue_method')
-    status_filter = request.GET.get('status')
+    asc_id = parse_int_param(request.GET.get('asc'))
+    season_id = parse_int_param(request.GET.get('season'))
+    product_id = parse_int_param(request.GET.get('product'))
+    issue_method = request.GET.get('issue_method', '').strip()
+    if issue_method.lower() in ('none', 'all'):
+        issue_method = ''
+    status_filter = request.GET.get('status', '').strip()
+    if status_filter.lower() in ('none', 'all'):
+        status_filter = ''
 
     response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
     response['Content-Disposition'] = f'attachment; filename="fertitracker_{report_type}_report.csv"'
@@ -1196,10 +1231,10 @@ def assisted_issues_report_view(request):
     - Per-officer breakdown: officer name, total issues, assisted count, assisted %
     - Breakdown by reason
     """
-    asc_centre_id = request.GET.get('asc_centre')
-    officer_id = request.GET.get('officer')
-    start_date = request.GET.get('start_date')
-    end_date = request.GET.get('end_date')
+    asc_centre_id = parse_int_param(request.GET.get('asc_centre'))
+    officer_id = parse_int_param(request.GET.get('officer'))
+    start_date = request.GET.get('start_date', '').strip()
+    end_date = request.GET.get('end_date', '').strip()
 
     distributions_qs = FertilizerDistribution.objects.select_related(
         'farmer', 'asc_centre', 'issued_by', 'assisted_approval__approved_by'
@@ -1277,8 +1312,8 @@ def assisted_issues_report_view(request):
         'officer_stats': officer_stats,
         'asc_centres': ASCCentre.objects.all(),
         'officers': officers,
-        'selected_asc': asc_centre_id,
-        'selected_officer': officer_id,
+        'selected_asc': str(asc_centre_id) if asc_centre_id else '',
+        'selected_officer': str(officer_id) if officer_id else '',
         'start_date': start_date,
         'end_date': end_date,
     }

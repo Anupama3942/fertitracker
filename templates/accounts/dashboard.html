@@ -4,31 +4,66 @@
 {% block content %}
 <div class="space-y-6">
 
-  <!-- Universal Header & Active Season Banner -->
+  <!-- ========================================================================= -->
+  <!-- UNIVERSAL HEADER & ACTIVE SEASON BANNER                                   -->
+  <!-- ========================================================================= -->
   <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
     <div>
       <div class="flex items-center gap-2">
         <span class="text-2xl">
-          {% if user.role == 'ASC_OFFICER' %}🌾
+          {% if user.role == 'ADMIN' or user.is_superuser %}⚙️
           {% elif user.role == 'WAREHOUSE_OFFICER' %}🏭
-          {% elif user.role == 'AUDITOR' %}🛡️
-          {% elif user.role == 'ADMIN' %}⚙️
+          {% elif user.role == 'ASC_OFFICER' %}{% if is_asc_head %}🛡️{% else %}🌾{% endif %}
+          {% elif user.role == 'AUDITOR' %}🔍
           {% else %}🌱{% endif %}
         </span>
         <h1 class="text-2xl font-black text-slate-800">
-          {{ user.get_role_display }} {% trans "Dashboard" %}
+          {% if user.role == 'ADMIN' or user.is_superuser %}
+            {% trans "Administrator Governance Dashboard" %}
+          {% elif user.role == 'WAREHOUSE_OFFICER' %}
+            {% trans "Warehouse Logistics & Dispatch Dashboard" %}
+          {% elif user.role == 'ASC_OFFICER' %}
+            {% if is_asc_head %}
+              {% trans "ASC Head (OIC) Supervisory Dashboard" %}
+            {% else %}
+              {% trans "Agrarian Service Centre Counter Dashboard" %}
+            {% endif %}
+          {% elif user.role == 'AUDITOR' %}
+            {% trans "Auditor Compliance & Oversight Dashboard" %}
+          {% else %}
+            {{ user.get_role_display }} {% trans "Dashboard" %}
+          {% endif %}
         </h1>
       </div>
-      <p class="text-sm text-slate-500 mt-1">
-        {% if user.asc_centre %}
-          {% trans "Assigned Agrarian Service Centre:" %} <strong class="text-emerald-800">{{ user.asc_centre.name }}</strong>
-        {% elif user.warehouse %}
-          {% trans "Assigned Warehouse:" %} <strong class="text-emerald-800">{{ user.warehouse.name }}</strong>
-        {% else %}
-          {% trans "National System Oversight" %}
+
+      <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-slate-500">
+        {% if user.role == 'ADMIN' or user.is_superuser %}
+          <span class="bg-purple-100 text-purple-900 px-2.5 py-0.5 rounded-full font-bold">
+            {% trans "National System Governance" %}
+          </span>
+        {% elif user.role == 'WAREHOUSE_OFFICER' %}
+          <span class="bg-blue-100 text-blue-900 px-2.5 py-0.5 rounded-full font-bold">
+            🏭 {% trans "Central Warehouse Operations" %}
+          </span>
+        {% elif user.role == 'ASC_OFFICER' %}
+          {% if user.asc_centre %}
+            <span class="bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-full font-bold">
+              📍 {{ user.asc_centre.name }}
+            </span>
+          {% endif %}
+          {% if is_asc_head %}
+            <span class="bg-indigo-100 text-indigo-900 px-2.5 py-0.5 rounded-full font-bold">
+              🛡️ {% trans "Authorized Officer-in-Charge (ASC Head)" %}
+            </span>
+          {% endif %}
+        {% elif user.role == 'AUDITOR' %}
+          <span class="bg-rose-100 text-rose-900 border border-rose-300 px-2.5 py-0.5 rounded-full font-black tracking-wide">
+            🔒 {% trans "READ-ONLY COMPLIANCE MODE" %}
+          </span>
         {% endif %}
-        &bull; {% trans "Date:" %} {{ today }}
-      </p>
+
+        <span>&bull; {% trans "Date:" %} <strong class="text-slate-700">{{ today }}</strong></span>
+      </div>
     </div>
 
     <!-- Active Season Indicator -->
@@ -43,157 +78,524 @@
         🔒 {% trans "No Active Season (Issuance Locked)" %}
       </span>
       {% endif %}
+      {% if user.role == 'ADMIN' or user.is_superuser %}
+      <a href="#season-control" class="text-xs text-emerald-800 font-bold hover:underline ml-1">
+        {% trans "Manage" %} &rarr;
+      </a>
+      {% endif %}
     </div>
   </div>
 
-  <!-- Global Alerts (Expired, FEFO Priority, Low Stock) -->
-  {% if expired_stocks or near_expiry_stocks or low_stocks %}
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    {% if expired_stocks %}
-    <div class="bg-rose-50 border-2 border-rose-300 p-4 rounded-2xl shadow-sm">
-      <div class="flex items-center justify-between mb-1">
-        <h3 class="text-sm font-black text-rose-900">🚨 {% trans "Expired Stock Alert" %}</h3>
-        <span class="bg-rose-200 text-rose-900 font-mono text-xs font-bold px-2 py-0.5 rounded-full">{{ expired_stocks|length }}</span>
-      </div>
-      <p class="text-xs text-rose-800 mb-2">{% trans "Past expiry date. Issues from these batches are strictly blocked." %}</p>
-      <div class="space-y-1.5 max-h-32 overflow-y-auto">
-        {% for st in expired_stocks %}
-        <div class="text-xs font-mono bg-white p-2 rounded-lg border border-rose-200 flex justify-between items-center">
-          <span><strong>{{ st.batch.batch_number }}</strong> ({{ st.asc_centre.name }})</span>
-          <span class="text-rose-700 font-bold">{{ st.bags_on_hand }} {% trans "bags" %}</span>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
 
-    {% if near_expiry_stocks %}
-    <div class="bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl shadow-sm">
-      <div class="flex items-center justify-between mb-1">
-        <h3 class="text-sm font-black text-amber-900">⚠️ {% trans "FEFO Near-Expiry Alert" %}</h3>
-        <span class="bg-amber-200 text-amber-900 font-mono text-xs font-bold px-2 py-0.5 rounded-full">{{ near_expiry_stocks|length }}</span>
-      </div>
-      <p class="text-xs text-amber-800 mb-2">{% trans "Expiring within 60 days. System will allocate from these first (FEFO)." %}</p>
-      <div class="space-y-1.5 max-h-32 overflow-y-auto">
-        {% for st in near_expiry_stocks %}
-        <div class="text-xs font-mono bg-white p-2 rounded-lg border border-amber-200 flex justify-between items-center">
-          <span><strong>{{ st.batch.batch_number }}</strong> (Exp: {{ st.batch.expiry_date }})</span>
-          <span class="text-amber-800 font-bold">{{ st.bags_on_hand }} {% trans "bags" %}</span>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
+  <!-- ========================================================================= -->
+  <!-- 1. ADMINISTRATOR GOVERNANCE PANEL (user.role == 'ADMIN')                   -->
+  <!-- ========================================================================= -->
+  {% if user.role == 'ADMIN' or user.is_superuser %}
+  <div class="space-y-6">
 
-    {% if low_stocks %}
-    <div class="bg-orange-50 border-2 border-orange-300 p-4 rounded-2xl shadow-sm">
-      <div class="flex items-center justify-between mb-1">
-        <h3 class="text-sm font-black text-orange-900">📉 {% trans "Low Stock Threshold" %}</h3>
-        <span class="bg-orange-200 text-orange-900 font-mono text-xs font-bold px-2 py-0.5 rounded-full">{{ low_stocks|length }}</span>
+    <!-- Quick Action Cards (Large Touch-Friendly) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <a
+        href="{% url 'admin_officers' %}"
+        class="bg-white hover:bg-emerald-50 border-2 border-emerald-200 p-5 rounded-2xl shadow-sm transition flex items-center gap-3.5 touch-target"
+      >
+        <span class="text-3xl">👥</span>
+        <div>
+          <span class="text-sm font-black text-slate-900 block leading-tight">{% trans "Manage Officers & Passwords" %}</span>
+          <span class="text-xs text-slate-500">{% trans "Provision, deactivate, reset" %}</span>
+        </div>
+      </a>
+
+      <a
+        href="#season-control"
+        class="bg-white hover:bg-emerald-50 border-2 border-emerald-200 p-5 rounded-2xl shadow-sm transition flex items-center gap-3.5 touch-target"
+      >
+        <span class="text-3xl">🌾</span>
+        <div>
+          <span class="text-sm font-black text-slate-900 block leading-tight">{% trans "Manage Seasons (Maha/Yala)" %}</span>
+          <span class="text-xs text-slate-500">{% trans "Open or lock distribution periods" %}</span>
+        </div>
+      </a>
+
+      <a
+        href="{% url 'manage_farmers' %}"
+        class="bg-white hover:bg-emerald-50 border-2 border-emerald-200 p-5 rounded-2xl shadow-sm transition flex items-center gap-3.5 touch-target"
+      >
+        <span class="text-3xl">📂</span>
+        <div>
+          <span class="text-sm font-black text-slate-900 block leading-tight">{% trans "Bulk Farmer CSV Import" %}</span>
+          <span class="text-xs text-slate-500">{% trans "Upload quotas & farmer profiles" %}</span>
+        </div>
+      </a>
+
+      <a
+        href="{% url 'audit_logs' %}"
+        class="bg-white hover:bg-emerald-50 border-2 border-emerald-200 p-5 rounded-2xl shadow-sm transition flex items-center gap-3.5 touch-target"
+      >
+        <span class="text-3xl">🛡️</span>
+        <div>
+          <span class="text-sm font-black text-slate-900 block leading-tight">{% trans "View Audit Trail (Read-Only)" %}</span>
+          <span class="text-xs text-slate-500">{% trans "Inspect immutable security logs" %}</span>
+        </div>
+      </a>
+    </div>
+
+    <!-- National Overview KPI Grid -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-center">
+        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "Registered Farmers" %}</span>
+        <span class="text-2xl font-black text-emerald-700 font-mono mt-1 block">{{ total_farmers }}</span>
       </div>
-      <p class="text-xs text-orange-800 mb-2">{% trans "Bags on hand are below the minimum threshold." %}</p>
-      <div class="space-y-1.5 max-h-32 overflow-y-auto">
-        {% for st in low_stocks %}
-        <div class="text-xs font-mono bg-white p-2 rounded-lg border border-orange-200 flex justify-between items-center">
-          <span>{{ st.asc_centre.name }} | {{ st.batch.product.name }}</span>
-          <span class="text-orange-900 font-black">{{ st.bags_on_hand }} {% trans "bags" %}</span>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-center">
+        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "ASC Centres" %}</span>
+        <span class="text-2xl font-black text-slate-800 font-mono mt-1 block">{{ total_ascs }}</span>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-center">
+        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "Central Warehouses" %}</span>
+        <span class="text-2xl font-black text-slate-800 font-mono mt-1 block">{{ total_warehouses }}</span>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-center">
+        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "Today's National Issuance" %}</span>
+        <span class="text-2xl font-black text-indigo-700 font-mono mt-1 block">{{ today_total_dist_count }}</span>
+        <span class="text-[11px] text-slate-500 font-mono block">{{ today_total_dist_kg }} kg</span>
+      </div>
+    </div>
+
+    <!-- Officer Provisioning & Accounts Overview Grid -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-black text-slate-800 flex items-center gap-2">
+            <span>👥</span> {% trans "Officer Accounts Provisioning Status" %}
+          </h2>
+          <p class="text-xs text-slate-500">{% trans "Active and deactivated accounts across functional roles." %}</p>
+        </div>
+        <a href="{% url 'admin_officers' %}" class="text-xs font-bold text-emerald-800 hover:underline">
+          {% trans "Manage Officers" %} &rarr;
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {% for role_stat in officers_by_role %}
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-lg">{{ role_stat.icon }}</span>
+              <span class="text-xl font-black font-mono text-slate-900">{{ role_stat.total }}</span>
+            </div>
+            <strong class="text-xs font-bold text-slate-800 block">{{ role_stat.title }}</strong>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-200 flex justify-between items-center text-xs">
+            <span class="bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded font-bold font-mono">
+              {{ role_stat.active }} {% trans "active" %}
+            </span>
+            {% if role_stat.inactive > 0 %}
+            <span class="bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-bold font-mono">
+              {{ role_stat.inactive }} {% trans "inactive" %}
+            </span>
+            {% else %}
+            <span class="text-slate-400 font-mono text-[11px]">0 {% trans "inactive" %}</span>
+            {% endif %}
+          </div>
         </div>
         {% endfor %}
       </div>
     </div>
-    {% endif %}
+
+    <!-- Season Control (Admin One-Click Toggle) -->
+    <div id="season-control" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h2 class="text-base font-black text-slate-800 flex items-center gap-2">
+            <span>🌾</span> {% trans "Season Control (Maha / Yala)" %}
+          </h2>
+          <p class="text-xs text-slate-500">{% trans "Only one season can be ACTIVE at a time. Closing a season locks fertilizer issuance." %}</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        {% for s in all_seasons %}
+        <div class="p-3.5 border rounded-xl bg-slate-50 flex justify-between items-center text-xs">
+          <div>
+            <strong class="text-sm font-bold block text-slate-800">{{ s.name }}</strong>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded {% if s.status == 'ACTIVE' %}bg-emerald-100 text-emerald-800{% else %}bg-slate-200 text-slate-700{% endif %}">
+              {{ s.status }}
+            </span>
+          </div>
+          <form method="post" action="{% url 'toggle_season_status' s.id %}">
+            {% csrf_token %}
+            <button type="submit" class="text-xs px-3 py-1.5 rounded-lg font-bold transition {% if s.status == 'ACTIVE' %}bg-rose-100 text-rose-800 hover:bg-rose-200{% else %}bg-emerald-600 text-white hover:bg-emerald-700{% endif %}">
+              {% if s.status == 'ACTIVE' %}{% trans "Close Season" %}{% else %}{% trans "Activate" %}{% endif %}
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Recent Audit Logs Trail (Latest 5 records) -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h2 class="text-base font-black text-slate-800 flex items-center gap-2">
+            <span>🛡️</span> {% trans "Recent System Audit Trail" %}
+          </h2>
+          <p class="text-xs text-slate-500">{% trans "Latest immutable security and administrative events." %}</p>
+        </div>
+        <a href="{% url 'audit_logs' %}" class="text-xs font-bold text-emerald-800 hover:underline">
+          {% trans "Full Audit Trail" %} &rarr;
+        </a>
+      </div>
+      <div class="space-y-1.5">
+        {% for log in recent_audit_logs %}
+        <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50 flex justify-between items-center text-xs font-mono">
+          <div>
+            <strong class="text-emerald-800">{{ log.action }}</strong>
+            <span class="text-slate-500 ml-2">{% trans "by" %} {{ log.user.username|default:"System" }}</span>
+            <span class="text-slate-400 block text-[11px] font-sans">{{ log.details }}</span>
+          </div>
+          <span class="text-slate-400 text-[11px] whitespace-nowrap">{{ log.timestamp|date:"M d, H:i" }}</span>
+        </div>
+        {% empty %}
+        <p class="text-xs text-slate-400 p-3 text-center">{% trans "No audit logs recorded." %}</p>
+        {% endfor %}
+      </div>
+    </div>
+
   </div>
   {% endif %}
 
+
   <!-- ========================================================================= -->
-  <!-- 1. ASC OFFICER & ASC HEAD SECTION                                         -->
+  <!-- 2. WAREHOUSE OPERATIONS PANEL (user.role == 'WAREHOUSE_OFFICER')           -->
+  <!-- ========================================================================= -->
+  {% if user.role == 'WAREHOUSE_OFFICER' %}
+  <div class="space-y-6">
+
+    <!-- Big Action Buttons (Touch Targets >= 48px) -->
+    <div class="flex flex-wrap gap-4">
+      <a
+        href="{% url 'create_dispatch' %}"
+        class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 px-6 rounded-2xl shadow-md transition flex items-center gap-2.5 touch-target min-h-[52px]"
+      >
+        <span class="text-2xl">🚚</span>
+        <span class="text-base">{% trans "Dispatch Stock to ASC" %}</span>
+      </a>
+      <a
+        href="{% url 'create_batch' %}"
+        class="bg-slate-700 hover:bg-slate-800 text-white font-bold py-3.5 px-6 rounded-2xl shadow-md transition flex items-center gap-2.5 touch-target min-h-[52px]"
+      >
+        <span class="text-2xl">➕</span>
+        <span class="text-base">{% trans "Register New Fertilizer Batch" %}</span>
+      </a>
+    </div>
+
+    <!-- Dispatch & Batch Status Overview -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "Total Batches" %}</span>
+        <span class="text-2xl font-black text-slate-800 font-mono mt-1 block">{{ total_batches_count }}</span>
+        <span class="text-[11px] text-slate-500">{% trans "Registered in system" %}</span>
+      </div>
+
+      <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
+        <span class="text-xs uppercase font-bold text-emerald-800 block">{% trans "Active Batches" %}</span>
+        <span class="text-2xl font-black text-emerald-900 font-mono mt-1 block">{{ active_batches_count }}</span>
+        <span class="text-[11px] text-emerald-700">{% trans "Unexpired stock" %}</span>
+      </div>
+
+      <div class="bg-blue-50 border border-blue-200 p-4 rounded-2xl">
+        <span class="text-xs uppercase font-bold text-blue-800 block">{% trans "In Transit" %}</span>
+        <span class="text-2xl font-black text-blue-900 font-mono mt-1 block">{{ dispatched_count }}</span>
+        <span class="text-[11px] text-blue-700">{% trans "Awaiting ASC receiving" %}</span>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl">
+        <span class="text-xs uppercase font-bold text-slate-700 block">{% trans "Delivered Dispatches" %}</span>
+        <span class="text-2xl font-black text-slate-900 font-mono mt-1 block">{{ delivered_count }}</span>
+        <span class="text-[11px] text-slate-500 font-mono">
+          {{ received_count }} {% trans "ok" %} &bull; {{ discrepancy_count }} {% trans "discrepancy" %}
+        </span>
+      </div>
+    </div>
+
+    <!-- Recent Outbound Dispatches Table -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h2 class="text-base font-black text-slate-800">{% trans "Recent Warehouse Dispatches" %}</h2>
+          <p class="text-xs text-slate-500">{% trans "Outbound dispatches to Agrarian Service Centres." %}</p>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase">
+              <th class="p-3">{% trans "Dispatch Ref" %}</th>
+              <th class="p-3">{% trans "Destination ASC" %}</th>
+              <th class="p-3">{% trans "Dispatched Date" %}</th>
+              <th class="p-3">{% trans "Status" %}</th>
+              <th class="p-3 text-right">{% trans "Action" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in wh_dispatches %}
+            <tr class="border-b border-slate-100 hover:bg-slate-50">
+              <td class="p-3 font-mono font-bold">{{ d.dispatch_reference }}</td>
+              <td class="p-3">{{ d.asc_centre.name }}</td>
+              <td class="p-3 text-slate-500 text-xs">{{ d.dispatched_at|date:"Y-m-d H:i" }}</td>
+              <td class="p-3">
+                <span class="px-2 py-0.5 rounded text-xs font-bold {% if d.status == 'RECEIVED' %}bg-emerald-100 text-emerald-800 border border-emerald-300{% elif d.status == 'RECEIVED_WITH_DISCREPANCY' %}bg-rose-100 text-rose-800 border border-rose-300{% else %}bg-blue-100 text-blue-800 border border-blue-300{% endif %}">
+                  {{ d.get_status_display }}
+                </span>
+              </td>
+              <td class="p-3 text-right">
+                <a href="{% url 'receive_dispatch' d.id %}" class="text-emerald-700 hover:underline font-bold text-xs">
+                  {% trans "View Details" %} &rarr;
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="p-4 text-center text-slate-400">{% trans "No dispatches recorded yet." %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+
+  <!-- ========================================================================= -->
+  <!-- 3. ASC COUNTER & SUPERVISORY PANEL (user.role == 'ASC_OFFICER')           -->
   <!-- ========================================================================= -->
   {% if user.role == 'ASC_OFFICER' %}
   <div class="space-y-6">
 
-    <!-- Big Action Touch Targets for Counter Officers -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <!-- ASC Head Specific Supervisory Cards (Two-Officer Approval & Expired Write-Off) -->
+    {% if is_asc_head %}
+      {% if head_pending_count > 0 or head_expired_count > 0 %}
+      <div class="space-y-4">
+        <!-- 1. Pending Assisted Approvals (Two-Officer Rule, excluding self-requests) -->
+        {% if head_pending_count > 0 %}
+        <div class="bg-indigo-50 border-2 border-indigo-200 p-5 rounded-2xl shadow-sm">
+          <div class="flex justify-between items-center mb-3">
+            <div>
+              <h2 class="text-base font-black text-indigo-950 flex items-center gap-2">
+                <span>🛡️</span> {% trans "ASC Head Approvals Required (Two-Officer Rule)" %}
+              </h2>
+              <p class="text-xs text-indigo-700 mt-0.5">
+                {% trans "Farmers without a phone awaiting your second-officer authorization." %}
+              </p>
+            </div>
+            <span class="bg-indigo-200 text-indigo-900 font-mono text-xs font-bold px-2.5 py-1 rounded-full">
+              {{ head_pending_count }}
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {% for req in head_pending_approvals %}
+            <div class="bg-white p-3.5 rounded-xl border border-indigo-200 shadow-sm flex flex-col justify-between text-xs">
+              <div>
+                <div class="flex justify-between items-start">
+                  <strong class="text-slate-800 text-sm">{{ req.farmer.full_name }}</strong>
+                  <span class="font-mono text-slate-500 text-[11px]">{{ req.farmer.masked_nic }}</span>
+                </div>
+                <p class="text-slate-600 mt-1">{% trans "Reason:" %} <strong class="text-indigo-900">{{ req.get_reason_display }}</strong></p>
+                <p class="text-slate-400 text-[10px]">{% trans "Requested by:" %} {{ req.requested_by.username }}</p>
+              </div>
+              <div class="mt-3 flex gap-2">
+                <form method="post" action="{% url 'approve_assisted_request' req.id %}" class="flex-1">
+                  {% csrf_token %}
+                  <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-1.5 rounded-lg text-xs">
+                    ✓ {% trans "Approve" %}
+                  </button>
+                </form>
+                <form method="post" action="{% url 'reject_assisted_request' req.id %}" class="flex-1">
+                  {% csrf_token %}
+                  <button type="submit" class="w-full bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold py-1.5 rounded-lg text-xs">
+                    ✕ {% trans "Reject" %}
+                  </button>
+                </form>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- 2. Expired Stock Batches for Head Write-Off -->
+        {% if head_expired_count > 0 %}
+        <div class="bg-rose-50 border-2 border-rose-300 p-5 rounded-2xl shadow-sm">
+          <div class="flex justify-between items-center mb-3">
+            <div>
+              <h2 class="text-base font-black text-rose-950 flex items-center gap-2">
+                <span>🚨</span> {% trans "Expired Stock Batches Eligible for Head Write-Off" %}
+              </h2>
+              <p class="text-xs text-rose-700 mt-0.5">
+                {% trans "Past expiry date. Blocked from farmer issuance. Only the ASC Head may formally write off stock." %}
+              </p>
+            </div>
+            <span class="bg-rose-200 text-rose-900 font-mono text-xs font-bold px-2.5 py-1 rounded-full">
+              {{ head_expired_count }}
+            </span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-white border-b border-rose-200 text-rose-900 uppercase">
+                  <th class="p-2.5">{% trans "Product / Batch" %}</th>
+                  <th class="p-2.5">{% trans "Expiry Date" %}</th>
+                  <th class="p-2.5 text-right">{% trans "Bags on Hand" %}</th>
+                  <th class="p-2.5 text-right">{% trans "Action" %}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for st in head_expired_stocks %}
+                <tr class="border-b border-rose-100 bg-white">
+                  <td class="p-2.5 font-bold">{{ st.batch.product.name }} ({{ st.batch.batch_number }})</td>
+                  <td class="p-2.5 font-mono text-rose-800">{{ st.batch.expiry_date }}</td>
+                  <td class="p-2.5 text-right font-black text-rose-900 font-mono">{{ st.bags_on_hand }}</td>
+                  <td class="p-2.5 text-right">
+                    <button
+                      type="button"
+                      onclick="openWriteOffModal('{{ st.id }}', '{{ st.batch.batch_number|escapejs }}', '{{ st.batch.product.name|escapejs }}', '{{ st.batch.expiry_date }}', {{ st.bags_on_hand }}, '{% url 'write_off_expired_stock' st.id %}')"
+                      class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow-sm transition-colors inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      🗑️ {% trans "Write Off Stock" %}
+                    </button>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% include 'inventory/_write_off_modal.html' %}
+        {% endif %}
+      </div>
+      {% endif %}
+    {% endif %}
+
+    <!-- Counter Operations Action Bar (Large touch targets >= 48px) -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <a
         href="{% url 'asc_scanner' %}"
-        class="bg-emerald-600 hover:bg-emerald-700 text-white p-5 rounded-2xl shadow-md transition flex items-center justify-center gap-3 touch-target"
+        class="bg-emerald-600 hover:bg-emerald-700 text-white p-4 rounded-2xl shadow-md transition flex flex-col items-center justify-center text-center gap-1.5 touch-target min-h-[72px]"
       >
         <span class="text-3xl">📷</span>
-        <div class="text-left">
-          <span class="text-lg font-black block leading-tight">{% trans "Scan Farmer QR" %}</span>
-          <span class="text-xs text-emerald-100">{% trans "Scan dynamic smartphone QR" %}</span>
-        </div>
+        <span class="text-sm font-black leading-tight block">{% trans "Scan Farmer QR" %}</span>
+        <span class="text-[10px] text-emerald-100">{% trans "60s dynamic QR" %}</span>
       </a>
 
       <a
         href="{% url 'farmer_search' %}"
-        class="bg-amber-600 hover:bg-amber-700 text-white p-5 rounded-2xl shadow-md transition flex items-center justify-center gap-3 touch-target"
+        class="bg-amber-600 hover:bg-amber-700 text-white p-4 rounded-2xl shadow-md transition flex flex-col items-center justify-center text-center gap-1.5 touch-target min-h-[72px]"
       >
         <span class="text-3xl">💬</span>
-        <div class="text-left">
-          <span class="text-lg font-black block leading-tight">{% trans "SMS Backup Code" %}</span>
-          <span class="text-xs text-amber-100">{% trans "For keypad phone farmers" %}</span>
-        </div>
+        <span class="text-sm font-black leading-tight block">{% trans "SMS Backup Code" %}</span>
+        <span class="text-[10px] text-amber-100">{% trans "For keypad phones" %}</span>
       </a>
 
       <a
         href="{% url 'pending_assisted_requests' %}"
-        class="bg-indigo-600 hover:bg-indigo-700 text-white p-5 rounded-2xl shadow-md transition flex items-center justify-center gap-3 touch-target relative"
+        class="bg-indigo-600 hover:bg-indigo-700 text-white p-4 rounded-2xl shadow-md transition flex flex-col items-center justify-center text-center gap-1.5 touch-target min-h-[72px] relative"
       >
         <span class="text-3xl">📝</span>
-        <div class="text-left">
-          <span class="text-lg font-black block leading-tight">{% trans "Officer-Assisted" %}</span>
-          <span class="text-xs text-indigo-100">{% trans "Two-Officer phone exception" %}</span>
-        </div>
+        <span class="text-sm font-black leading-tight block">{% trans "Request Assisted" %}</span>
+        <span class="text-[10px] text-indigo-100">{% trans "Two-officer rule" %}</span>
         {% if pending_assisted_count %}
-        <span class="absolute top-3 right-3 bg-rose-500 text-white text-xs font-black px-2 py-0.5 rounded-full shadow">
+        <span class="absolute top-2 right-2 bg-rose-500 text-white text-xs font-black px-2 py-0.5 rounded-full shadow">
           {{ pending_assisted_count }}
         </span>
         {% endif %}
       </a>
+
+      <a
+        href="{% url 'manage_farmers' %}"
+        class="bg-slate-700 hover:bg-slate-800 text-white p-4 rounded-2xl shadow-md transition flex flex-col items-center justify-center text-center gap-1.5 touch-target min-h-[72px]"
+      >
+        <span class="text-3xl">👨‍🌾</span>
+        <span class="text-sm font-black leading-tight block">{% trans "Register / Update" %}</span>
+        <span class="text-[10px] text-slate-200">{% trans "Farmer & phone update" %}</span>
+      </a>
     </div>
 
-    <!-- ASC Head Specific Review Card (If pending assisted approvals exist) -->
-    {% if is_asc_head and pending_assisted_requests %}
-    <div class="bg-indigo-50 border-2 border-indigo-200 p-5 rounded-2xl shadow-sm">
-      <div class="flex justify-between items-center mb-3">
-        <div>
-          <h2 class="text-base font-black text-indigo-950 flex items-center gap-2">
-            <span>🛡️</span> {% trans "ASC Head Approvals Required (Two-Officer Rule)" %}
-          </h2>
-          <p class="text-xs text-indigo-700 mt-0.5">{% trans "Farmers without a phone waiting for your counter-signature authorization." %}</p>
-        </div>
-        <a href="{% url 'pending_assisted_requests' %}" class="text-xs font-bold text-indigo-800 hover:underline">
-          {% trans "View All Pending" %} &rarr;
-        </a>
+    <!-- Local Stock Summary & Alert Metrics -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "Total Usable Bags on Hand" %}</span>
+        <span class="text-3xl font-black text-slate-900 font-mono mt-1 block">{{ total_bags_on_hand }}</span>
+        <span class="text-[11px] text-slate-500">{% trans "Across all products in ASC" %}</span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-        {% for req in pending_assisted_requests %}
-        <div class="bg-white p-3.5 rounded-xl border border-indigo-200 shadow-sm flex flex-col justify-between text-xs">
-          <div>
-            <div class="flex justify-between items-start">
-              <strong class="text-slate-800 text-sm">{{ req.farmer.full_name }}</strong>
-              <span class="font-mono text-slate-500 text-[11px]">{{ req.farmer.masked_nic }}</span>
-            </div>
-            <p class="text-slate-600 mt-1">{% trans "Reason:" %} <strong class="text-indigo-900">{{ req.get_reason_display }}</strong></p>
-            <p class="text-slate-400 text-[10px]">{% trans "Requested by:" %} {{ req.requested_by.username }}</p>
-          </div>
-          <div class="mt-3 flex gap-2">
-            <form method="post" action="{% url 'approve_assisted_request' req.id %}" class="flex-1">
-              {% csrf_token %}
-              <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-1.5 rounded-lg text-xs">
-                ✓ {% trans "Approve" %}
-              </button>
-            </form>
-            <form method="post" action="{% url 'reject_assisted_request' req.id %}" class="flex-1">
-              {% csrf_token %}
-              <button type="submit" class="w-full bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold py-1.5 rounded-lg text-xs">
-                ✕ {% trans "Reject" %}
-              </button>
-            </form>
-          </div>
-        </div>
-        {% endfor %}
+
+      <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl">
+        <span class="text-xs uppercase font-bold text-amber-800 block">{% trans "Expiring within 30 Days" %}</span>
+        <span class="text-3xl font-black text-amber-900 font-mono mt-1 block">{{ expiring_30_count }}</span>
+        <span class="text-[11px] text-amber-700">{% trans "FEFO priority batches" %}</span>
       </div>
+
+      <div class="bg-orange-50 border border-orange-200 p-4 rounded-2xl">
+        <span class="text-xs uppercase font-bold text-orange-800 block">{% trans "Low Stock Batches" %}</span>
+        <span class="text-3xl font-black text-orange-900 font-mono mt-1 block">{{ low_stock_count }}</span>
+        <span class="text-[11px] text-orange-700">{% trans "Below 10 bags threshold" %}</span>
+      </div>
+    </div>
+
+    <!-- Stock Alerts (Expired, FEFO, Low Stock) -->
+    {% if expired_stocks or near_expiry_stocks or low_stocks %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {% if expired_stocks %}
+      <div class="bg-rose-50 border-2 border-rose-300 p-4 rounded-2xl shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-sm font-black text-rose-900">🚨 {% trans "Expired Stock Alert" %}</h3>
+          <span class="bg-rose-200 text-rose-900 font-mono text-xs font-bold px-2 py-0.5 rounded-full">{{ expired_stocks|length }}</span>
+        </div>
+        <p class="text-xs text-rose-800 mb-2">{% trans "Past expiry. Farmer issues strictly blocked." %}</p>
+        <div class="space-y-1 max-h-28 overflow-y-auto">
+          {% for st in expired_stocks %}
+          <div class="text-xs font-mono bg-white p-2 rounded border border-rose-200 flex justify-between">
+            <span>{{ st.batch.batch_number }}</span>
+            <span class="text-rose-700 font-bold">{{ st.bags_on_hand }} {% trans "bags" %}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if near_expiry_stocks %}
+      <div class="bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-sm font-black text-amber-900">⚠️ {% trans "FEFO Priority (Near Expiry)" %}</h3>
+          <span class="bg-amber-200 text-amber-900 font-mono text-xs font-bold px-2 py-0.5 rounded-full">{{ near_expiry_stocks|length }}</span>
+        </div>
+        <p class="text-xs text-amber-800 mb-2">{% trans "Allocated first by system (FEFO)." %}</p>
+        <div class="space-y-1 max-h-28 overflow-y-auto">
+          {% for st in near_expiry_stocks %}
+          <div class="text-xs font-mono bg-white p-2 rounded border border-amber-200 flex justify-between">
+            <span>{{ st.batch.batch_number }}</span>
+            <span class="text-amber-800 font-bold">{{ st.bags_on_hand }} {% trans "bags" %}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if low_stocks %}
+      <div class="bg-orange-50 border-2 border-orange-300 p-4 rounded-2xl shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-sm font-black text-orange-900">📉 {% trans "Low Stock Threshold" %}</h3>
+          <span class="bg-orange-200 text-orange-900 font-mono text-xs font-bold px-2 py-0.5 rounded-full">{{ low_stocks|length }}</span>
+        </div>
+        <p class="text-xs text-orange-800 mb-2">{% trans "Below 10 bags. Re-order recommended." %}</p>
+        <div class="space-y-1 max-h-28 overflow-y-auto">
+          {% for st in low_stocks %}
+          <div class="text-xs font-mono bg-white p-2 rounded border border-orange-200 flex justify-between">
+            <span>{{ st.batch.product.name }}</span>
+            <span class="text-orange-900 font-bold">{{ st.bags_on_hand }} {% trans "bags" %}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
     </div>
     {% endif %}
 
@@ -345,208 +747,72 @@
 
 
   <!-- ========================================================================= -->
-  <!-- 2. WAREHOUSE OFFICER SECTION                                              -->
-  <!-- ========================================================================= -->
-  {% if user.role == 'WAREHOUSE_OFFICER' %}
-  <div class="space-y-6">
-
-    <!-- Warehouse Officer Action Buttons -->
-    <div class="flex flex-wrap gap-4">
-      <a
-        href="{% url 'create_dispatch' %}"
-        class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 px-6 rounded-2xl shadow-md transition flex items-center gap-2 touch-target"
-      >
-        <span class="text-xl">🚚</span> {% trans "Create Dispatch to ASC" %}
-      </a>
-      <a
-        href="{% url 'create_batch' %}"
-        class="bg-slate-700 hover:bg-slate-800 text-white font-bold py-3.5 px-6 rounded-2xl shadow-md transition flex items-center gap-2 touch-target"
-      >
-        <span class="text-xl">➕</span> {% trans "Register New Fertilizer Batch" %}
-      </a>
-    </div>
-
-    <!-- Dispatch Status Overview -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-blue-50 border border-blue-200 p-4 rounded-2xl">
-        <span class="text-xs font-bold text-blue-800 uppercase block">{% trans "In Transit to ASCs" %}</span>
-        <span class="text-3xl font-black text-blue-900 font-mono mt-1 block">{{ dispatched_count }}</span>
-        <span class="text-xs text-blue-700">{% trans "Awaiting ASC receiving confirmation" %}</span>
-      </div>
-      <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
-        <span class="text-xs font-bold text-emerald-800 uppercase block">{% trans "Successfully Received" %}</span>
-        <span class="text-3xl font-black text-emerald-900 font-mono mt-1 block">{{ received_count }}</span>
-        <span class="text-xs text-emerald-700">{% trans "Confirmed with no discrepancies" %}</span>
-      </div>
-      <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl">
-        <span class="text-xs font-bold text-rose-800 uppercase block">{% trans "Discrepancies Reported" %}</span>
-        <span class="text-3xl font-black text-rose-900 font-mono mt-1 block">{{ discrepancy_count }}</span>
-        <span class="text-xs text-rose-700">{% trans "Damaged or missing bags reported" %}</span>
-      </div>
-    </div>
-
-    <!-- Warehouse Dispatches Table -->
-    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-      <h2 class="text-base font-black text-slate-800 mb-3">{% trans "Recent Dispatches" %}</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-sm">
-          <thead>
-            <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 text-xs uppercase">
-              <th class="p-3">{% trans "Dispatch Ref" %}</th>
-              <th class="p-3">{% trans "Destination ASC" %}</th>
-              <th class="p-3">{% trans "Dispatched Date" %}</th>
-              <th class="p-3">{% trans "Status" %}</th>
-              <th class="p-3 text-right">{% trans "Manifest" %}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for d in wh_dispatches %}
-            <tr class="border-b border-slate-100">
-              <td class="p-3 font-mono font-bold">{{ d.dispatch_reference }}</td>
-              <td class="p-3">{{ d.asc_centre.name }}</td>
-              <td class="p-3 text-slate-500 text-xs">{{ d.dispatched_at|date:"Y-m-d H:i" }}</td>
-              <td class="p-3">
-                <span class="px-2 py-0.5 rounded text-xs font-bold {% if d.status == 'RECEIVED' %}bg-emerald-100 text-emerald-800{% elif d.status == 'RECEIVED_WITH_DISCREPANCY' %}bg-rose-100 text-rose-800{% else %}bg-blue-100 text-blue-800{% endif %}">
-                  {{ d.get_status_display }}
-                </span>
-              </td>
-              <td class="p-3 text-right">
-                <a href="{% url 'receive_dispatch' d.id %}" class="text-emerald-700 hover:underline font-bold text-xs">
-                  {% trans "View Details" %} &rarr;
-                </a>
-              </td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="5" class="p-4 text-center text-slate-400">{% trans "No dispatches recorded yet." %}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-  {% endif %}
-
-
-  <!-- ========================================================================= -->
-  <!-- 3. ADMINISTRATOR SECTION                                                  -->
-  <!-- ========================================================================= -->
-  {% if user.role == 'ADMIN' or user.is_superuser %}
-  <div class="space-y-6">
-
-    <!-- Admin Master Counters -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-center">
-        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "System Users" %}</span>
-        <span class="text-2xl font-black text-slate-800 font-mono">{{ total_users }}</span>
-      </div>
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-center">
-        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "Registered Farmers" %}</span>
-        <span class="text-2xl font-black text-emerald-700 font-mono">{{ total_farmers }}</span>
-      </div>
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-center">
-        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "ASC Centres" %}</span>
-        <span class="text-2xl font-black text-slate-800 font-mono">{{ total_ascs }}</span>
-      </div>
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-center">
-        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "Warehouses" %}</span>
-        <span class="text-2xl font-black text-slate-800 font-mono">{{ total_warehouses }}</span>
-      </div>
-    </div>
-
-    <!-- Season Management (Admin One-Click Toggle) -->
-    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-      <div class="flex justify-between items-center mb-3">
-        <div>
-          <h2 class="text-base font-black text-slate-800">{% trans "Season Control (Maha / Yala)" %}</h2>
-          <p class="text-xs text-slate-500">{% trans "Closing a season locks fertilizer issuance for that season's entitlements." %}</p>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-        {% for s in all_seasons %}
-        <div class="p-3 border rounded-xl bg-slate-50 flex justify-between items-center text-xs">
-          <div>
-            <strong class="text-sm font-bold block text-slate-800">{{ s.name }}</strong>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded {% if s.status == 'ACTIVE' %}bg-emerald-100 text-emerald-800{% else %}bg-slate-200 text-slate-700{% endif %}">
-              {{ s.status }}
-            </span>
-          </div>
-          <form method="post" action="{% url 'toggle_season_status' s.id %}">
-            {% csrf_token %}
-            <button type="submit" class="text-xs px-3 py-1.5 rounded-lg font-bold transition {% if s.status == 'ACTIVE' %}bg-rose-100 text-rose-800 hover:bg-rose-200{% else %}bg-emerald-600 text-white hover:bg-emerald-700{% endif %}">
-              {% if s.status == 'ACTIVE' %}{% trans "Close Season" %}{% else %}{% trans "Activate" %}{% endif %}
-            </button>
-          </form>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-
-    <!-- Admin Quick Management Shortcuts -->
-    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-      <h2 class="text-base font-black text-slate-800 mb-3">{% trans "Administrative Operations" %}</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-        <a href="{% url 'admin_officers' %}" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 p-3 rounded-xl font-bold text-emerald-900 text-center transition">
-          👥 {% trans "Manage Officers & Accounts" %}
-        </a>
-        <a href="{% url 'manage_farmers' %}" class="bg-slate-100 hover:bg-slate-200 p-3 rounded-xl font-bold text-slate-800 text-center transition">
-          👨‍🌾 {% trans "Farmer Profiles & Quotas" %}
-        </a>
-        <a href="{% url 'batch_traceability' %}" class="bg-slate-100 hover:bg-slate-200 p-3 rounded-xl font-bold text-slate-800 text-center transition">
-          🔍 {% trans "Batch Traceability Lifecycle" %}
-        </a>
-        <a href="{% url 'discrepancy_report' %}" class="bg-slate-100 hover:bg-slate-200 p-3 rounded-xl font-bold text-slate-800 text-center transition">
-          🚩 {% trans "Discrepancy Report" %}
-        </a>
-        <a href="{% url 'audit_logs' %}" class="bg-slate-100 hover:bg-slate-200 p-3 rounded-xl font-bold text-slate-800 text-center transition">
-          🛡️ {% trans "Audit Logs Trail" %}
-        </a>
-      </div>
-    </div>
-
-  </div>
-  {% endif %}
-
-
-  <!-- ========================================================================= -->
-  <!-- 4. AUDITOR SECTION                                                        -->
+  <!-- 4. AUDITOR OVERSIGHT PANEL (user.role == 'AUDITOR')                        -->
   <!-- ========================================================================= -->
   {% if user.role == 'AUDITOR' %}
   <div class="space-y-6">
 
-    <!-- Auditor KPI Metrics -->
-    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
-        <span class="text-xs uppercase font-bold text-slate-500 block">{% trans "Total Distributions" %}</span>
-        <span class="text-2xl font-black text-slate-800 font-mono">{{ total_issues }}</span>
-      </div>
-
-      <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-2xl">
-        <span class="text-xs uppercase font-bold text-indigo-800 block">{% trans "Assisted-Issue Rate" %}</span>
-        <span class="text-2xl font-black text-indigo-900 font-mono">{{ assisted_pct }}%</span>
-        <span class="text-[11px] text-indigo-700 block mt-0.5">{{ assisted_issues_count }} {% trans "assisted exceptions" %}</span>
-      </div>
-
-      <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl">
+    <!-- 4 Exception KPI Metrics -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-rose-50 border-2 border-rose-200 p-4 rounded-2xl">
         <span class="text-xs uppercase font-bold text-rose-800 block">{% trans "Discrepancy Incidents" %}</span>
-        <span class="text-2xl font-black text-rose-900 font-mono">{{ total_discrepancies }}</span>
-        <a href="{% url 'discrepancy_report' %}" class="text-[11px] text-rose-700 hover:underline block mt-0.5">
-          {% trans "View full discrepancy report" %} &rarr;
+        <span class="text-3xl font-black text-rose-900 font-mono mt-1 block">{{ total_discrepancies }}</span>
+        <a href="{% url 'discrepancy_report' %}" class="text-[11px] text-rose-700 hover:underline block mt-1">
+          {% trans "View discrepancy report" %} &rarr;
         </a>
       </div>
 
-      <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl">
-        <span class="text-xs uppercase font-bold text-amber-800 block">{% trans "Expired Stock Batches" %}</span>
-        <span class="text-2xl font-black text-amber-900 font-mono">{{ expired_stock_count }}</span>
-        <span class="text-[11px] text-amber-700 block mt-0.5">{% trans "Blocked from farmer issuance" %}</span>
+      <div class="bg-amber-50 border-2 border-amber-200 p-4 rounded-2xl">
+        <span class="text-xs uppercase font-bold text-amber-800 block">{% trans "Expired Stock Holdings" %}</span>
+        <span class="text-3xl font-black text-amber-900 font-mono mt-1 block">{{ total_expired_stock_batches }}</span>
+        <span class="text-[11px] text-amber-700 block mt-1">{% trans "Batches with stock across ASCs" %}</span>
+      </div>
+
+      <div class="bg-indigo-50 border-2 border-indigo-200 p-4 rounded-2xl">
+        <span class="text-xs uppercase font-bold text-indigo-800 block">{% trans "Assisted-Issue Rate" %}</span>
+        <span class="text-3xl font-black text-indigo-900 font-mono mt-1 block">{{ assisted_pct }}%</span>
+        <a href="{% url 'assisted_issues_report' %}" class="text-[11px] text-indigo-700 hover:underline block mt-1">
+          {{ assisted_issues_count }} {% trans "of" %} {{ total_issues }} {% trans "total issues" %} &rarr;
+        </a>
+      </div>
+
+      <div class="bg-purple-50 border-2 border-purple-200 p-4 rounded-2xl">
+        <span class="text-xs uppercase font-bold text-purple-800 block">{% trans "Security & Lockout Alerts" %}</span>
+        <span class="text-3xl font-black text-purple-900 font-mono mt-1 block">{{ security_events_count }}</span>
+        <a href="{% url 'audit_logs' %}" class="text-[11px] text-purple-700 hover:underline block mt-1">
+          {% trans "Inspect security events" %} &rarr;
+        </a>
       </div>
     </div>
 
-    <!-- Auditor Discrepancies Table -->
+    <!-- Quick Report Shortcuts Bar -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+      <h2 class="text-base font-black text-slate-800 mb-3">{% trans "Compliance & Audit Reports (Read-Only)" %}</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+        <a href="{% url 'discrepancy_report' %}" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 p-3 rounded-xl font-bold text-rose-900 text-center transition">
+          🚩 {% trans "Discrepancy Report" %}
+        </a>
+        <a href="{% url 'assisted_issues_report' %}" class="bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 p-3 rounded-xl font-bold text-indigo-900 text-center transition">
+          📋 {% trans "Assisted Issues Report" %}
+        </a>
+        <a href="{% url 'batch_traceability' %}" class="bg-slate-100 hover:bg-slate-200 p-3 rounded-xl font-bold text-slate-800 text-center transition">
+          🔍 {% trans "Batch Traceability" %}
+        </a>
+        <a href="{% url 'reports_search' %}" class="bg-slate-100 hover:bg-slate-200 p-3 rounded-xl font-bold text-slate-800 text-center transition">
+          📊 {% trans "Distribution Reports" %}
+        </a>
+        <a href="{% url 'audit_logs' %}" class="bg-slate-100 hover:bg-slate-200 p-3 rounded-xl font-bold text-slate-800 text-center transition">
+          🛡️ {% trans "Audit Log Search" %}
+        </a>
+      </div>
+    </div>
+
+    <!-- Recent Discrepancy Incidents Table -->
     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
       <div class="flex justify-between items-center mb-3">
         <div>
-          <h2 class="text-base font-black text-slate-800">{% trans "Recent Discrepancies & Incidents" %}</h2>
-          <p class="text-xs text-slate-500">{% trans "Damaged or missing bags reported during receiving." %}</p>
+          <h2 class="text-base font-black text-slate-800">{% trans "Recent Discrepancies & Receiving Incidents" %}</h2>
+          <p class="text-xs text-slate-500">{% trans "Damaged or missing bags reported during receiving at ASCs." %}</p>
         </div>
         <a href="{% url 'discrepancy_report' %}" class="text-xs font-bold text-emerald-800 hover:underline">
           {% trans "All Discrepancies" %} &rarr;
@@ -582,27 +848,29 @@
       </div>
     </div>
 
-    <!-- Auditor Audit Trail Table -->
+    <!-- Latest System Audit Trail Table -->
     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
       <div class="flex justify-between items-center mb-3">
         <div>
           <h2 class="text-base font-black text-slate-800">{% trans "Latest System Audit Trail" %}</h2>
-          <p class="text-xs text-slate-500">{% trans "Append-only, immutable security logs." %}</p>
+          <p class="text-xs text-slate-500">{% trans "Append-only, immutable security and operation logs." %}</p>
         </div>
         <a href="{% url 'audit_logs' %}" class="text-xs font-bold text-emerald-800 hover:underline">
           {% trans "Search Audit Logs" %} &rarr;
         </a>
       </div>
       <div class="space-y-1.5">
-        {% for log in recent_logs %}
+        {% for log in recent_audit_logs %}
         <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50 flex justify-between items-center text-xs font-mono">
           <div>
             <strong class="text-emerald-800">{{ log.action }}</strong>
-            <span class="text-slate-500 ml-2">by {{ log.user.username|default:"System" }}</span>
+            <span class="text-slate-500 ml-2">{% trans "by" %} {{ log.user.username|default:"System" }}</span>
             <span class="text-slate-400 block text-[11px] font-sans">{{ log.details }}</span>
           </div>
           <span class="text-slate-400 text-[11px] whitespace-nowrap">{{ log.timestamp|date:"M d, H:i" }}</span>
         </div>
+        {% empty %}
+        <p class="text-xs text-slate-400 p-3 text-center">{% trans "No audit logs found." %}</p>
         {% endfor %}
       </div>
     </div>

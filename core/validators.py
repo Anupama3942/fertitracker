@@ -35,6 +35,19 @@ def validate_sri_lankan_phone(phone: str) -> str:
         raise ValidationError(_("Invalid Sri Lankan mobile phone format (e.g., 0771234567 or +94771234567)."))
     if clean.startswith("+94"):
         clean = "0" + clean[3:]
-    elif clean.startswith("7") and len(clean) == 9:
-        clean = "0" + clean
     return clean
+
+
+def parse_int_param(val):
+    """
+    Safely parse an integer query param from request.GET, returning int or None.
+    Handles None, empty string, and literal string 'None'/'null' gracefully.
+    """
+    if val is None:
+        return None
+    val_str = str(val).strip()
+    if not val_str or val_str.lower() in ('none', 'null', 'all', ''):
+        return None
+    if val_str.isdigit():
+        return int(val_str)
+    return None

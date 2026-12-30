@@ -33,7 +33,7 @@
         </div>
       </div>
       <div class="flex gap-2 print:hidden">
-        <a href="?asc={{ selected_asc }}&start_date={{ start_date }}&end_date={{ end_date }}&export=csv" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow transition">
+        <a href="?{% if selected_asc %}asc={{ selected_asc }}&{% endif %}{% if start_date %}start_date={{ start_date }}&{% endif %}{% if end_date %}end_date={{ end_date }}&{% endif %}export=csv" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow transition">
           📥 {% trans "Export CSV" %}
         </a>
         <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow transition">

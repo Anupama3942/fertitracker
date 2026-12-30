@@ -1,0 +1,167 @@
+{% load i18n %}
+<!-- Expired Stock Head Write-Off Modal (Accessible Native <dialog>) -->
+<dialog
+  id="writeoff-dialog"
+  closedby="any"
+  aria-labelledby="writeoff-dialog-title"
+  class="m-auto p-0 rounded-2xl shadow-2xl border border-slate-200 bg-white max-w-lg w-11/12 sm:w-full overflow-hidden text-slate-800"
+>
+  <div class="bg-gradient-to-r from-rose-700 to-rose-900 text-white px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-xl shrink-0">
+        🗑️
+      </div>
+      <div>
+        <h3 id="writeoff-dialog-title" class="text-base font-bold leading-tight">
+          {% trans "Write-Off Expired Stock" %}
+        </h3>
+        <p class="text-xs text-rose-100 mt-0.5">
+          {% trans "Formal ASC Head Disposal Authorization" %}
+        </p>
+      </div>
+    </div>
+    <button
+      type="button"
+      onclick="document.getElementById('writeoff-dialog').close()"
+      class="text-rose-200 hover:text-white hover:bg-white/10 rounded-lg p-1.5 transition-colors text-xl font-bold leading-none cursor-pointer"
+      aria-label="{% trans 'Close dialog' %}"
+    >
+      &times;
+    </button>
+  </div>
+
+  <form id="writeoff-form" method="post" action="" class="p-6 space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" id="writeoff-next-input" value="{{ request.get_full_path }}">
+
+    <!-- Summary Box -->
+    <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-950 space-y-1.5">
+      <div class="flex justify-between items-center">
+        <span class="text-rose-700 font-medium">{% trans "Product" %}:</span>
+        <span id="writeoff-product-name" class="font-bold"></span>
+      </div>
+      <div class="flex justify-between items-center">
+        <span class="text-rose-700 font-medium">{% trans "Batch Number" %}:</span>
+        <span id="writeoff-batch-number" class="font-mono font-bold"></span>
+      </div>
+      <div class="flex justify-between items-center">
+        <span class="text-rose-700 font-medium">{% trans "Expiry Date" %}:</span>
+        <span id="writeoff-expiry-date" class="font-mono font-bold text-rose-800"></span>
+      </div>
+      <div class="flex justify-between items-center border-t border-rose-200 pt-1 mt-1">
+        <span class="text-rose-700 font-medium">{% trans "Available Bags on Hand" %}:</span>
+        <span id="writeoff-bags-available" class="font-mono font-black text-rose-900"></span>
+      </div>
+    </div>
+
+    <!-- Bags input -->
+    <div>
+      <label for="writeoff-bags-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+        {% trans "Bags to Write Off" %} <span class="text-rose-600">*</span>
+      </label>
+      <input
+        type="number"
+        id="writeoff-bags-input"
+        name="bags"
+        min="1"
+        value="1"
+        class="w-full text-sm font-bold border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+        required
+      />
+      <p id="writeoff-bags-hint" class="text-xs text-slate-500 mt-1">
+        {% trans "Specify number of bags to write off (up to available stock)." %}
+      </p>
+    </div>
+
+    <!-- Reason input -->
+    <div>
+      <label for="writeoff-reason-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+        {% trans "Mandatory Justification Reason" %} <span class="text-rose-600">*</span>
+      </label>
+      <textarea
+        id="writeoff-reason-input"
+        name="reason"
+        rows="3"
+        placeholder="{% trans 'e.g., Authorized disposal of expired lot per Agrarian Development circular ref #2026/F-09.' %}"
+        class="w-full text-xs border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+        required
+      ></textarea>
+      <p class="text-xs text-slate-500 mt-1">
+        {% trans "Required for immutable audit logging and separation of duties compliance." %}
+      </p>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+      <button
+        type="button"
+        onclick="document.getElementById('writeoff-dialog').close()"
+        class="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+      >
+        {% trans "Cancel" %}
+      </button>
+      <button
+        type="submit"
+        class="px-4 py-2 text-xs font-bold bg-rose-700 hover:bg-rose-800 text-white rounded-lg shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+      >
+        <span>🗑️</span> {% trans "Confirm Write-Off" %}
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  function openWriteOffModal(stockId, batchNumber, productName, expiryDate, bagsOnHand, actionUrl) {
+    const dialog = document.getElementById('writeoff-dialog');
+    const form = document.getElementById('writeoff-form');
+    if (!dialog || !form) return;
+
+    form.action = actionUrl;
+    document.getElementById('writeoff-product-name').textContent = productName || '—';
+    document.getElementById('writeoff-batch-number').textContent = batchNumber || '—';
+    document.getElementById('writeoff-expiry-date').textContent = expiryDate || '—';
+    document.getElementById('writeoff-bags-available').textContent = (bagsOnHand || 0) + ' bags';
+
+    const bagsInput = document.getElementById('writeoff-bags-input');
+    if (bagsInput) {
+      bagsInput.value = bagsOnHand || 1;
+      bagsInput.max = bagsOnHand || 1;
+      bagsInput.min = 1;
+    }
+
+    const bagsHint = document.getElementById('writeoff-bags-hint');
+    if (bagsHint) {
+      bagsHint.textContent = `{% trans "Eligible write-off range: 1 to" %} ${bagsOnHand} {% trans "bags." %}`;
+    }
+
+    const reasonInput = document.getElementById('writeoff-reason-input');
+    if (reasonInput) {
+      reasonInput.value = '';
+    }
+
+    dialog.showModal();
+    if (reasonInput) {
+      reasonInput.focus();
+    }
+  }
+
+  // Modern Web Guidance fallback for browsers without closedby support
+  document.addEventListener('DOMContentLoaded', function () {
+    const dialog = document.getElementById('writeoff-dialog');
+    if (dialog && !('closedBy' in HTMLDialogElement.prototype)) {
+      dialog.addEventListener('click', function (event) {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const isDialogContent = (
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width
+        );
+        if (!isDialogContent) {
+          dialog.close();
+        }
+      });
+    }
+  });
+</script>

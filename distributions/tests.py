@@ -1233,6 +1233,92 @@ class RoleBasedUIVisibilityTests(TestCase):
         receipt_html = self.client.get(reverse('distribution_receipt', args=[self.dist1.receipt_number])).content.decode()
         self.assertIn(reverse('asc_scanner'), receipt_html)
 
+    def test_official_government_print_standards_on_receipt_and_manifest(self):
+        """Verify official letterhead, cryptographic hash, QR, and no-print chrome."""
+        self.client.force_login(self.asc_officer)
+
+        # 1. Distribution Receipt
+        receipt_resp = self.client.get(reverse('distribution_receipt', args=[self.dist1.receipt_number]))
+        self.assertEqual(receipt_resp.status_code, 200)
+        receipt_html = receipt_resp.content.decode()
+
+        self.assertIn('DEMOCRATIC SOCIALIST REPUBLIC OF SRI LANKA', receipt_html)
+        self.assertIn('Department of Agrarian Development', receipt_html)
+        self.assertIn('OFFICIAL FERTILIZER DISTRIBUTION RECEIPT', receipt_html)
+        self.assertIn('VERIFIED & ISSUED', receipt_html)
+        self.assertIn('Cryptographic Verification', receipt_html)
+        self.assertIn('SHA-256:', receipt_html)
+        self.assertIn('data:image/png;base64,', receipt_html)
+        self.assertIn('Issuing Officer', receipt_html)
+        self.assertIn('Farmer Signature / Thumbprint', receipt_html)
+        self.assertIn('@media print', receipt_html)
+        self.assertIn('size: A4 portrait', receipt_html)
+        self.assertIn('no-print', receipt_html)
+
+        # 2. Warehouse Stock Dispatch Manifest (GRN)
+        disp_resp = self.client.get(reverse('receive_dispatch', args=[self.dispatch.id]))
+        self.assertEqual(disp_resp.status_code, 200)
+        disp_html = disp_resp.content.decode()
+
+        self.assertIn('DEMOCRATIC SOCIALIST REPUBLIC OF SRI LANKA', disp_html)
+        self.assertIn('Goods Received Note (GRN)', disp_html)
+        self.assertIn('Dispatched by (Warehouse Officer)', disp_html)
+        self.assertIn('Received by (ASC Officer / Head)', disp_html)
+        self.assertIn('Print Dispatch Manifest / GRN', disp_html)
+
+    def test_farmer_dashboard_accessible_font_toggle(self):
+        """Verify accessible font size toggle button exists with proper accessibility markup and CSS."""
+        self.client.force_login(self.farmer_user1)
+        resp = self.client.get(reverse('farmer_dashboard'))
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode()
+
+        self.assertIn('id="font-toggle-btn"', html)
+        self.assertIn('aria-pressed="false"', html)
+        self.assertIn('id="font-toggle-icon"', html)
+        self.assertIn('id="font-toggle-label"', html)
+        self.assertIn('id="font-toggle-status"', html)
+        self.assertIn('onclick="toggleLargeFont()"', html)
+        self.assertIn('large-font-mode', html)
+        self.assertIn('fertitracker_farmer_large_font', html)
+        self.assertIn('<meta name="text-scale" content="scale"', html)
+
+
+
+class CSVExportRobustnessTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(username="admin_csv", password="Password123!", role=User.RoleChoices.ADMIN)
+        self.auditor = User.objects.create_user(username="auditor_csv", password="Password123!", role=User.RoleChoices.AUDITOR)
+
+    def test_audit_logs_csv_export_handles_none_user_param(self):
+        """Audit logs CSV export must gracefully handle ?user=None without ValueError."""
+        self.client.force_login(self.auditor)
+        response = self.client.get('/distributions/audit/logs/?user=None&action=&start_date=&end_date=&q=&export=csv')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8-sig')
+        self.assertIn('fertitracker_audit_logs.csv', response['Content-Disposition'])
+
+    def test_reports_export_csv_handles_none_params(self):
+        """Reports CSV export must handle None query parameters without crashing."""
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('export_report_csv') + '?type=distributions&asc=None&season=None&product=None&issue_method=None&status=None')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8-sig')
+
+    def test_assisted_issues_export_csv_handles_none_params(self):
+        """Assisted issues CSV export must handle ?asc_centre=None&officer=None without crashing."""
+        self.client.force_login(self.auditor)
+        response = self.client.get(reverse('assisted_issues_report') + '?asc_centre=None&officer=None&export=csv')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8-sig')
+
+    def test_discrepancy_export_csv_handles_none_params(self):
+        """Discrepancy CSV export must handle ?asc=None without crashing."""
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('discrepancy_report') + '?asc=None&export=csv')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8-sig')
+
 
 
 

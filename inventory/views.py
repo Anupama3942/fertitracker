@@ -9,6 +9,7 @@ from accounts.decorators import role_required, require_asc_head, forbid_response
 from accounts.permissions import can_write_off_stock
 from django.utils.translation import gettext as _
 from core.models import Warehouse, ASCCentre, FertilizerProduct
+from core.validators import parse_int_param
 from .models import FertilizerBatch, StockDispatch, DispatchItem, ASCStock, StockMovement
 from .services import generate_qr_base64, confirm_dispatch_receiving
 
@@ -146,12 +147,18 @@ def receive_dispatch_view(request, dispatch_id):
             messages.error(request, e.message)
 
     can_receive = can_receive_dispatch(request.user, dispatch) and dispatch.status == StockDispatch.StatusChoices.DISPATCHED
+    receiving_movement = StockMovement.objects.filter(dispatch=dispatch).select_related('created_by').first()
+    receiving_officer = receiving_movement.created_by if receiving_movement else None
+    if not receiving_officer and dispatch.discrepancies.exists():
+        receiving_officer = dispatch.discrepancies.first().recorded_by
+
     context = {
         'dispatch': dispatch,
         'items': items,
         'qr_base64': qr_base64,
         'discrepancies': dispatch.discrepancies.select_related('recorded_by').all(),
         'can_receive': can_receive,
+        'receiving_officer': receiving_officer,
     }
     return render(request, 'inventory/receive_dispatch.html', context)
 
@@ -163,9 +170,9 @@ def discrepancy_report_view(request):
     Filterable by ASC and date range, with running totals.
     """
     from .models import Discrepancy
-    asc_id = request.GET.get('asc')
-    start_date = request.GET.get('start_date')
-    end_date = request.GET.get('end_date')
+    asc_id = parse_int_param(request.GET.get('asc'))
+    start_date = request.GET.get('start_date', '').strip()
+    end_date = request.GET.get('end_date', '').strip()
 
     discrepancies = Discrepancy.objects.select_related(
         'dispatch__asc_centre', 'dispatch__warehouse', 'recorded_by'
@@ -208,7 +215,7 @@ def discrepancy_report_view(request):
     context = {
         'discrepancies': discrepancies,
         'asc_centres': ASCCentre.objects.all(),
-        'selected_asc': asc_id,
+        'selected_asc': str(asc_id) if asc_id else '',
         'start_date': start_date,
         'end_date': end_date,
         'total_damaged': total_damaged,

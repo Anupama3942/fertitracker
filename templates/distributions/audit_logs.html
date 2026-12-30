@@ -20,7 +20,7 @@
 
     <div class="flex gap-2 print:hidden">
       <a
-        href="?user={{ selected_user }}&action={{ action_filter }}&start_date={{ start_date }}&end_date={{ end_date }}&q={{ q }}&export=csv"
+        href="?{% if selected_user %}user={{ selected_user }}&{% endif %}{% if action_filter %}action={{ action_filter }}&{% endif %}{% if start_date %}start_date={{ start_date }}&{% endif %}{% if end_date %}end_date={{ end_date }}&{% endif %}{% if q %}q={{ q }}&{% endif %}export=csv"
         class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 px-4 rounded-xl shadow transition"
       >
         📥 {% trans "Export CSV" %}

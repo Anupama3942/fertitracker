@@ -2,6 +2,76 @@
 {% load i18n static %}
 
 {% block content %}
+<style>
+  /* =========================================================================
+     Accessible Scalable Large Font Mode for Farmer Dashboard
+     Forces all nested typography and badges to scale up noticeably
+     ========================================================================= */
+  body.large-font-mode,
+  #farmer-app.large-font-mode {
+    font-size: 1.25rem !important;
+  }
+  
+  .large-font-mode .text-xs,
+  .large-font-mode .text-\[10px\],
+  .large-font-mode .text-\[11px\],
+  .large-font-mode .text-\[12px\],
+  .large-font-mode .text-\[13px\] {
+    font-size: 0.95rem !important;
+    line-height: 1.4 !important;
+  }
+
+  .large-font-mode .text-sm {
+    font-size: 1.15rem !important;
+    line-height: 1.45 !important;
+  }
+
+  .large-font-mode .text-base {
+    font-size: 1.3rem !important;
+    line-height: 1.5 !important;
+  }
+
+  .large-font-mode .text-lg {
+    font-size: 1.45rem !important;
+    line-height: 1.4 !important;
+  }
+
+  .large-font-mode .text-xl {
+    font-size: 1.65rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .large-font-mode .text-2xl {
+    font-size: 1.95rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .large-font-mode .text-3xl {
+    font-size: 2.35rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .large-font-mode .text-4xl {
+    font-size: 2.85rem !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Increase touch targets and comfortable button heights in large font mode */
+  .large-font-mode button,
+  .large-font-mode a.touch-target,
+  .large-font-mode .touch-target {
+    min-block-size: 52px !important;
+  }
+
+  /* Active styling on the font toggle button when large font is engaged */
+  .large-font-mode #font-toggle-btn {
+    background-color: #059669 !important; /* emerald-600 */
+    border-color: #047857 !important;     /* emerald-700 */
+    color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.4) !important;
+  }
+</style>
+
 <div id="farmer-app" class="max-w-4xl mx-auto space-y-5 pb-24 sm:pb-8 text-base">
 
   <!-- Top Farmer Identity & Profile Card -->
@@ -87,10 +157,12 @@
       type="button"
       aria-pressed="false"
       onclick="toggleLargeFont()"
-      class="touch-target min-h-[76px] bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-slate-950 font-extrabold rounded-2xl p-3.5 shadow-sm transition flex flex-col items-center justify-center gap-1.5 text-center border border-amber-500"
+      class="touch-target min-h-[76px] bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-slate-950 font-extrabold rounded-2xl p-3 shadow-sm transition flex flex-col items-center justify-center gap-1 text-center border-2 border-amber-500 cursor-pointer"
+      title="{% trans 'Toggle between standard and large readable font size' %}"
     >
-      <span class="text-xl font-black" aria-hidden="true">A+</span>
-      <span class="text-sm leading-tight">{% trans "Toggle Size" %}</span>
+      <span id="font-toggle-icon" class="text-xl font-black" aria-hidden="true">A+</span>
+      <span id="font-toggle-label" class="text-xs sm:text-sm leading-tight font-extrabold">{% trans "Toggle Size" %}</span>
+      <span id="font-toggle-status" class="text-[10px] uppercase font-bold opacity-75 leading-none">{% trans "Standard" %}</span>
     </button>
   </nav>
 
@@ -362,32 +434,44 @@
 
 <!-- Accessible Font Size Toggle Script -->
 <script>
+  const FONT_STORAGE_KEY = "fertitracker_farmer_large_font";
+
   function applyFontState(isLarge) {
     const app = document.getElementById("farmer-app");
     const btn = document.getElementById("font-toggle-btn");
+    const icon = document.getElementById("font-toggle-icon");
+    const status = document.getElementById("font-toggle-status");
+
     if (isLarge) {
-      app.classList.remove("text-base");
-      app.classList.add("text-lg");
+      if (app) app.classList.add("large-font-mode");
+      document.body.classList.add("large-font-mode");
       if (btn) btn.setAttribute("aria-pressed", "true");
+      if (icon) icon.textContent = "A-";
+      if (status) status.textContent = "{% trans 'Large (Active)' %}";
     } else {
-      app.classList.remove("text-lg");
-      app.classList.add("text-base");
+      if (app) app.classList.remove("large-font-mode");
+      document.body.classList.remove("large-font-mode");
       if (btn) btn.setAttribute("aria-pressed", "false");
+      if (icon) icon.textContent = "A+";
+      if (status) status.textContent = "{% trans 'Standard' %}";
     }
   }
 
   function toggleLargeFont() {
     const app = document.getElementById("farmer-app");
-    const nextLarge = app.classList.contains("text-base");
+    const isCurrentLarge = document.body.classList.contains("large-font-mode") ||
+      (app && app.classList.contains("large-font-mode"));
+    const nextLarge = !isCurrentLarge;
     applyFontState(nextLarge);
     try {
-      localStorage.setItem("fertitracker_large_font", nextLarge ? "1" : "0");
+      localStorage.setItem(FONT_STORAGE_KEY, nextLarge ? "1" : "0");
     } catch (e) {}
   }
 
   document.addEventListener("DOMContentLoaded", function () {
     try {
-      if (localStorage.getItem("fertitracker_large_font") === "1") {
+      const saved = localStorage.getItem(FONT_STORAGE_KEY) || localStorage.getItem("fertitracker_large_font");
+      if (saved === "1") {
         applyFontState(true);
       }
     } catch (e) {}

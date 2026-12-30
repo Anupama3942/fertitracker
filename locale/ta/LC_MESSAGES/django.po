@@ -684,5 +684,302 @@ msgstr "உங்களுக்கு ஒதுக்கப்பட்ட க�
 msgid "Only counter officers at the Agrarian Service Centre may update farmer phone numbers following in-person NIC verification."
 msgstr "நேரடி அடையாள அட்டை சரிபார்ப்பைத் தொடர்ந்து கமநல சேவை நிலையத்தின் கவுண்டர் அதிகாரிகளால் மட்டுமே விவசாயியின் கைபேசி எண்ணைப் புதுப்பிக்க முடியும்."
 
+msgid "Administrator Governance Dashboard"
+msgstr "நிர்வாகி ஆளுகை முகப்புப் பலகை"
 
+msgid "Warehouse Logistics & Dispatch Dashboard"
+msgstr "கிடங்கு விநியோக முகப்புப் பலகை"
 
+msgid "ASC Head (OIC) Supervisory Dashboard"
+msgstr "கமநல சேவை நிலையப் பொறுப்பதிகாரி மேற்பார்வை முகப்புப் பலகை"
+
+msgid "Agrarian Service Centre Counter Dashboard"
+msgstr "கமநல சேவை நிலைய கவுண்டர் முகப்புப் பலகை"
+
+msgid "Auditor Compliance & Oversight Dashboard"
+msgstr "கணக்காய்வாளர் இணக்கப்பாடு மற்றும் மேற்பார்வை முகப்புப் பலகை"
+
+msgid "National System Governance"
+msgstr "தேசிய கணினி ஆளுகை"
+
+msgid "Central Warehouse Operations"
+msgstr "மத்திய கிடங்கு நடவடிக்கைகள்"
+
+msgid "Authorized Officer-in-Charge (ASC Head)"
+msgstr "அங்கீகரிக்கப்பட்ட பொறுப்பதிகாரி (ASC தலைவர்)"
+
+msgid "READ-ONLY COMPLIANCE MODE"
+msgstr "படிக்க மட்டும் இணக்கப் பயன்முறை"
+
+msgid "Manage Officers & Passwords"
+msgstr "அதிகாரிகள் மற்றும் கடவுச்சொல் மேலாண்மை"
+
+msgid "Provision, deactivate, reset"
+msgstr "உருவாக்குதல், முடக்குதல், கடவுச்சொல் மீட்டமைப்பு"
+
+msgid "Manage Seasons (Maha/Yala)"
+msgstr "பருவங்கள் மேலாண்மை (பெரும்போகம்/சிறுபோகம்)"
+
+msgid "Open or lock distribution periods"
+msgstr "விநியோக காலங்களைத் திறக்கவும் அல்லது பூட்டவும்"
+
+msgid "Bulk Farmer CSV Import"
+msgstr "மொத்த விவசாயிகள் CSV இறக்குமதி"
+
+msgid "Upload quotas & farmer profiles"
+msgstr "விவசாயி விவரங்கள் மற்றும் ஒதுக்கீடுகளைப் பதிவேற்றவும்"
+
+msgid "View Audit Trail (Read-Only)"
+msgstr "தணிக்கைப் பதிவுகளைப் பார்க்கவும் (படிக்க மட்டும்)"
+
+msgid "Inspect immutable security logs"
+msgstr "பாதுகாப்புப் பதிவுகளை ஆய்வு செய்யவும்"
+
+msgid "Today's National Issuance"
+msgstr "இன்றைய தேசிய விநியோகம்"
+
+msgid "Officer Accounts Provisioning Status"
+msgstr "அதிகாரிகள் கணக்கு நிலை"
+
+msgid "Active and deactivated accounts across functional roles."
+msgstr "செயலில் உள்ள மற்றும் முடக்கப்பட்ட கணக்குகள்."
+
+msgid "Warehouse Officers"
+msgstr "கிடங்கு அதிகாரிகள்"
+
+msgid "ASC Counter Officers"
+msgstr "கமநல சேவை நிலைய கவுண்டர் அதிகாரிகள்"
+
+msgid "ASC Heads (OICs)"
+msgstr "கமநல சேவை நிலையப் பொறுப்பதிகாரிகள்"
+
+msgid "Auditors"
+msgstr "கணக்காய்வாளர்கள்"
+
+msgid "Manage Officers"
+msgstr "அதிகாரிகள் மேலாண்மை"
+
+msgid "active"
+msgstr "செயலில்"
+
+msgid "inactive"
+msgstr "செயலற்ற"
+
+msgid "Season Control (Maha / Yala)"
+msgstr "பருவக் கட்டுப்பாடு (பெரும்போகம் / சிறுபோகம்)"
+
+msgid "Only one season can be ACTIVE at a time. Closing a season locks fertilizer issuance."
+msgstr "ஒரு நேரத்தில் ஒரு பருவம் மட்டுமே செயலில் இருக்க முடியும். பருவத்தை மூடுவது உர விநியோகத்தைப் பூட்டுகிறது."
+
+msgid "Recent System Audit Trail"
+msgstr "சமீபத்திய கணினி தணிக்கைப் பதிவுகள்"
+
+msgid "Latest immutable security and administrative events."
+msgstr "சமீபத்திய பாதுகாப்பு மற்றும் நிர்வாக நிகழ்வுகள்."
+
+msgid "Full Audit Trail"
+msgstr "முழு தணிக்கைப் பதிவு"
+
+msgid "Total Batches"
+msgstr "மொத்தத் தொகுதிகள்"
+
+msgid "Active Batches"
+msgstr "செயலில் உள்ள தொகுதிகள்"
+
+msgid "Unexpired stock"
+msgstr "காலாவதியாகாத இருப்பு"
+
+msgid "In Transit"
+msgstr "பயணத்தில் உள்ளது"
+
+msgid "Awaiting ASC receiving"
+msgstr "ASC பெறுதலை எதிர்பார்க்கிறது"
+
+msgid "Delivered Dispatches"
+msgstr "ஒப்படைக்கப்பட்ட விநியோகங்கள்"
+
+msgid "Recent Warehouse Dispatches"
+msgstr "சமீபத்திய கிடங்கு விநியோகங்கள்"
+
+msgid "Outbound dispatches to Agrarian Service Centres."
+msgstr "கமநல சேவை நிலையங்களுக்கு அனுப்பப்பட்ட விநியோகங்கள்."
+
+msgid "Expired Stock Batches Eligible for Head Write-Off"
+msgstr "தலைவர் நீக்குவதற்குத் தகுதியான காலாவதியான இருப்பு"
+
+msgid "Past expiry date. Blocked from farmer issuance. Only the ASC Head may formally write off stock."
+msgstr "காலாவதி தேதி முடிந்துவிட்டது. விவசாயிகளுக்கு வழங்குவது தடுக்கப்பட்டுள்ளது. ASC தலைவர் மட்டுமே முறைப்படி இருப்பை நீக்க முடியும்."
+
+msgid "Write Off Stock"
+msgstr "இருப்பை நீக்குக"
+
+msgid "Are you sure you want to write off this expired stock batch?"
+msgstr "இந்த காலாவதியான இருப்பைத் தள்ளுபடி செய்ய விரும்புகிறீர்களா?"
+
+msgid "Total Usable Bags on Hand"
+msgstr "கையிலுள்ள மொத்தப் பயன்பாட்டு மூட்டைகள்"
+
+msgid "Across all products in ASC"
+msgstr "நிலையத்திலுள்ள அனைத்து உரப் பொருட்களுக்கும்"
+
+msgid "Expiring within 30 Days"
+msgstr "30 நாட்களுக்குள் காலாவதியாகும்"
+
+msgid "FEFO priority batches"
+msgstr "FEFO முன்னுரிமைத் தொகுதிகள்"
+
+msgid "Low Stock Batches"
+msgstr "குறைந்த இருப்புத் தொகுதிகள்"
+
+msgid "Below 10 bags threshold"
+msgstr "10 மூட்டைகளுக்குக் குறைவான வரம்பு"
+
+msgid "Compliance & Audit Reports (Read-Only)"
+msgstr "இணக்கப்பாடு மற்றும் தணிக்கை அறிக்கைகள் (படிக்க மட்டும்)"
+
+msgid "Recent Discrepancies & Receiving Incidents"
+msgstr "சமீபத்திய முரண்பாடுகள் மற்றும் பெறுதல் சம்பவங்கள்"
+
+msgid "Damaged or missing bags reported during receiving at ASCs."
+msgstr "ASC இல் பெறும்போது சேதமடைந்த அல்லது காணாமல் போன மூட்டைகள்."
+
+msgid "Security & Lockout Alerts"
+msgstr "பாதுகாப்பு மற்றும் பூட்டுதல் எச்சரிக்கைகள்"
+
+msgid "Inspect security events"
+msgstr "பாதுகாப்பு நிகழ்வுகளை ஆய்வு செய்க"
+
+msgid "Batches with stock across ASCs"
+msgstr "நிலையங்கள் முழுவதிலும் இருப்பு உள்ள தொகுதிகள்"
+
+msgid "Write-Off Expired Stock"
+msgstr "காலாவதியான இருப்பை நீக்குதல்"
+
+msgid "Formal ASC Head Disposal Authorization"
+msgstr "ASC தலைவரின் முறையான அகற்றல் அனுமதி"
+
+msgid "Close dialog"
+msgstr "உரையாடலை மூடுக"
+
+msgid "Bags to Write Off"
+msgstr "நீக்க வேண்டிய மூட்டைகள்"
+
+msgid "Specify number of bags to write off (up to available stock)."
+msgstr "நீக்க வேண்டிய மூட்டைகளின் எண்ணிக்கையைக் குறிப்பிடுக (இருப்பு வரை)."
+
+msgid "Mandatory Justification Reason"
+msgstr "கட்டாய நியாயப்படுத்தல் காரணம்"
+
+msgid "e.g., Authorized disposal of expired lot per Agrarian Development circular ref #2026/F-09."
+msgstr "எ.கா., கமநல அபிவிருத்தி சுற்றறிக்கை இல #2026/F-09 இன் படி அனுமதிக்கப்பட்ட அகற்றல்."
+
+msgid "Required for immutable audit logging and separation of duties compliance."
+msgstr "மாற்ற முடியாத தணிக்கை பதிவு மற்றும் கடமைகள் பிரிப்பு இணக்கப்பாட்டிற்கு அவசியமானது."
+
+msgid "Confirm Write-Off"
+msgstr "நீக்குதலை உறுதிப்படுத்துக"
+
+msgid "Eligible write-off range: 1 to"
+msgstr "தகுதியான வரம்பு: 1 முதல்"
+
+msgid "bags."
+msgstr "மூட்டைகள் வரை."
+
+msgid "DEMOCRATIC SOCIALIST REPUBLIC OF SRI LANKA"
+msgstr "இலங்கை ஜனநாயக சோசலிசக் குடியரசு"
+
+msgid "Ministry of Agriculture • Department of Agrarian Development"
+msgstr "விவசாய அமைச்சு • கமநல அபிவிருத்தித் திணைக்களம்"
+
+msgid "OFFICIAL FERTILIZER DISTRIBUTION RECEIPT"
+msgstr "அதிகாரபூர்வ உர விநியோகப் பற்றுச்சீட்டு"
+
+msgid "Voucher Ref"
+msgstr "பற்றுச்சீட்டு இலக்கம்"
+
+msgid "VERIFIED & ISSUED"
+msgstr "சரிபார்க்கப்பட்டு வழங்கப்பட்டது"
+
+msgid "Beneficiary (Farmer) Details"
+msgstr "பயனாளி (விவசாயி) விபரங்கள்"
+
+msgid "National Identity Card (NIC)"
+msgstr "தேசிய அடையாள அட்டை (NIC)"
+
+msgid "ARPA Division"
+msgstr "விவசாய ஆராய்ச்சி உற்பத்தி உதவிப் பிரிவு (ARPA)"
+
+msgid "Remaining Season Quota"
+msgstr "பருவத்தின் மீதமுள்ள ஒதுக்கீடு"
+
+msgid "Issuance & Traceability Details"
+msgstr "வழங்கல் மற்றும் கண்காணிப்பு விபரங்கள்"
+
+msgid "Issuing ASC Centre"
+msgstr "வழங்கும் கமநல சேவை நிலையம்"
+
+msgid "Cultivation Season"
+msgstr "செய்கைப் பருவம்"
+
+msgid "Item Description"
+msgstr "பொருளின் விபரம்"
+
+msgid "Expiry Date (FEFO)"
+msgstr "காலாவதித் திகதி (FEFO)"
+
+msgid "Total Net Quantity Delivered"
+msgstr "வழங்கப்பட்ட மொத்த நிகர அளவு"
+
+msgid "Cryptographic Verification"
+msgstr "மறைக்குறியீட்டுச் சரிபார்ப்பு"
+
+msgid "Scan to verify genuine Ministry issuance on national ledger."
+msgstr "தேசியப் பதிவேட்டில் அமைச்சின் உண்மையான வழங்கலைச் சரிபார்க்க ஸ்கேன் செய்க."
+
+msgid "Signature / Official Stamp"
+msgstr "கையொப்பம் / உத்தியோகபூர்வ முத்திரை"
+
+msgid "Beneficiary Farmer"
+msgstr "பயனாளி விவசாயி"
+
+msgid "Farmer Signature / Thumbprint"
+msgstr "விவசாயியின் கையொப்பம் / கைவிரல் அடையாளம்"
+
+msgid "System-generated immutable record • Department of Agrarian Development • Sri Lanka"
+msgstr "கணினியால் உருவாக்கப்பட்ட மாற்ற முடியாத பதிவு • கமநல அபிவிருத்தித் திணைக்களம் • இலங்கை"
+
+msgid "Print / Download PDF"
+msgstr "அச்சிடுக / PDF பதிவிறக்குக"
+
+msgid "Back to Inventory & Dispatches"
+msgstr "மீண்டும் இருப்பு மற்றும் விநியோகங்களுக்கு"
+
+msgid "Print Dispatch Manifest / GRN"
+msgstr "விநியோகப் பட்டியல் (GRN) அச்சிடுக"
+
+msgid "Warehouse Stock Dispatch Manifest & Goods Received Note (GRN)"
+msgstr "கிடங்கு இருப்பு விநியோகப் பட்டியல் மற்றும் பொருட்கள் பெற்றுக் குறிப்பு (GRN)"
+
+msgid "WAREHOUSE STOCK DISPATCH"
+msgstr "கிடங்கு இருப்பு விநியோகம்"
+
+msgid "Dispatched by (Warehouse Officer)"
+msgstr "அனுப்பியவர் (கிடங்கு அதிகாரி)"
+
+msgid "Signature / Date"
+msgstr "கையொப்பம் / திகதி"
+
+msgid "Received by (ASC Officer / Head)"
+msgstr "பெற்றுக்கொண்டவர் (ASC அதிகாரி / தலைவர்)"
+
+msgid "Agrarian Service Centre"
+msgstr "கமநல சேவை நிலையம்"
+
+msgid "Toggle between standard and large readable font size"
+msgstr "இயல்பான மற்றும் பெரிய எழுத்து அளவிற்கு மாற்றவும்"
+
+msgid "Standard"
+msgstr "இயல்பான"
+
+msgid "Large (Active)"
+msgstr "பெரியது (செயலில்)"

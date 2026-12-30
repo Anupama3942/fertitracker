@@ -2,202 +2,288 @@
 {% load i18n %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto space-y-6">
+<div class="max-w-4xl mx-auto space-y-6 print:space-y-4 print:max-w-none print:w-full print:m-0 print:p-0">
 
-  <!-- Dispatch Manifest Header -->
-  <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-    <div>
-      <span class="text-xs uppercase font-extrabold tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
-        {% trans "Warehouse Stock Dispatch" %}
-      </span>
-      <h1 class="text-2xl sm:text-3xl font-mono font-black text-slate-900 mt-2">
-        {{ dispatch.dispatch_reference }}
-      </h1>
-      <p class="text-sm sm:text-base text-slate-600 mt-1">
-        {% trans "From" %}: <strong>{{ dispatch.warehouse.name }}</strong> &rarr; 
-        {% trans "To" %}: <strong class="text-emerald-900">{{ dispatch.asc_centre.name }}</strong>
-      </p>
-      <p class="text-xs text-slate-500 mt-1">
-        {% trans "Dispatched at" %}: {{ dispatch.dispatched_at|date:"Y-m-d H:i" }} &bull; 
-        {% trans "Status" %}: 
-        <strong class="{% if dispatch.status == 'RECEIVED' %}text-emerald-700{% elif dispatch.status == 'DISPATCHED' %}text-blue-600{% else %}text-amber-700{% endif %}">
-          {{ dispatch.get_status_display }}
-        </strong>
-      </p>
+  <!-- Screen-Only Action Bar (Top Controls) -->
+  <div class="no-print flex flex-wrap justify-between items-center gap-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+    <div class="flex items-center gap-2">
+      <a
+        href="{% url 'inventory_list' %}"
+        class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 touch-target"
+      >
+        <span>←</span>
+        <span>{% trans "Back to Inventory & Dispatches" %}</span>
+      </a>
+      <span class="text-xs text-slate-400">|</span>
+      <span class="text-xs font-mono text-slate-500 font-semibold">Ref: {{ dispatch.dispatch_reference }}</span>
     </div>
 
-    <!-- Printable / Scannable Manifest QR -->
-    <div class="text-center p-3 bg-slate-50 rounded-xl border border-slate-200">
-      <img src="data:image/png;base64,{{ qr_base64 }}" alt="Dispatch QR" class="w-24 h-24 mx-auto border p-1 rounded-lg bg-white shadow-sm" />
-      <span class="text-[11px] font-mono text-slate-500 block mt-1">{% trans "Manifest QR Code" %}</span>
-    </div>
+    <button
+      type="button"
+      onclick="window.print()"
+      class="bg-slate-900 hover:bg-black text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow transition flex items-center gap-2 cursor-pointer touch-target"
+    >
+      <span>🖨️</span>
+      <span>{% trans "Print Dispatch Manifest / GRN" %}</span>
+    </button>
   </div>
 
-  <!-- Discrepancy Alert If Already Logged -->
-  {% if discrepancies %}
-  <div class="bg-amber-50 border-2 border-amber-400 p-5 rounded-2xl shadow-sm space-y-2">
-    <h3 class="font-black text-amber-900 flex items-center gap-2 text-base">
-      <span>⚠️</span> {% trans "Recorded Discrepancy on this Dispatch" %}
-    </h3>
-    {% for disc in discrepancies %}
-    <div class="bg-white p-4 rounded-xl border border-amber-200 text-sm space-y-1">
-      <div class="flex justify-between items-center text-xs text-slate-500">
-        <span>{% trans "Logged by" %}: <strong>{{ disc.recorded_by.username }}</strong></span>
-        <span>{{ disc.created_at|date:"Y-m-d H:i" }}</span>
-      </div>
-      <p class="font-bold text-amber-900">
-        {{ disc.damaged_bags }} {% trans "Damaged Bags" %}, {{ disc.missing_bags }} {% trans "Missing Bags" %}
-      </p>
-      <p class="text-slate-700 text-xs italic">
-        &ldquo;{{ disc.reason }}&rdquo;
-      </p>
-    </div>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  <!-- Receiving Form Table -->
-  <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-    <div class="p-6 border-b border-slate-100 flex justify-between items-center">
-      <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-        <span>📦</span> {% trans "Reconciliation & Usable Stock Verification" %}
-      </h2>
-      {% if dispatch.status != 'DISPATCHED' %}
-      <span class="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1 rounded-full uppercase">
-        {% trans "Read-Only (Receiving Completed)" %}
-      </span>
-      {% elif not can_receive %}
-      <span class="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1 rounded-full uppercase">
-        {% trans "Read-Only (In Transit — Awaiting ASC Receiving)" %}
-      </span>
-      {% endif %}
-    </div>
-
-    <form method="post" id="receiving-form" class="p-6 space-y-6">
-      {% csrf_token %}
-      
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-sm sm:text-base">
-          <thead>
-            <tr class="bg-slate-100 border-b border-slate-200 text-slate-700">
-              <th class="p-3 font-bold whitespace-nowrap">{% trans "Batch & Product" %}</th>
-              <th class="p-3 font-bold whitespace-nowrap text-center">{% trans "Dispatched" %}</th>
-              <th class="p-3 font-bold whitespace-nowrap text-center">{% trans "Good Condition" %}</th>
-              <th class="p-3 font-bold whitespace-nowrap text-center">{% trans "Damaged" %}</th>
-              <th class="p-3 font-bold whitespace-nowrap text-center">{% trans "Missing (Auto)" %}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in items %}
-            <tr class="border-b border-slate-100" data-item-id="{{ item.id }}" data-dispatched="{{ item.dispatched_bags }}">
-              <td class="p-3 font-medium">
-                <span class="font-bold text-slate-900 block">{{ item.batch.product.name }}</span>
-                <span class="font-mono text-xs text-slate-500">Batch: {{ item.batch.batch_number }} (Exp: {{ item.batch.expiry_date }})</span>
-              </td>
-              
-              <td class="p-3 font-black text-center font-mono text-base">
-                {{ item.dispatched_bags }}
-              </td>
-
-              <!-- Good Received Bags -->
-              <td class="p-3 text-center">
-                {% if dispatch.status == 'DISPATCHED' and can_receive %}
-                <input
-                  type="number"
-                  name="received_{{ item.id }}"
-                  id="rec_{{ item.id }}"
-                  value="{{ item.dispatched_bags }}"
-                  min="0"
-                  max="{{ item.dispatched_bags }}"
-                  required
-                  class="good-input w-28 border-2 border-emerald-500 rounded-xl px-3 py-2.5 text-center font-bold text-base font-mono outline-none focus:ring-2 focus:ring-emerald-200"
-                />
-                {% elif dispatch.status == 'DISPATCHED' %}
-                <span class="text-slate-400 font-mono text-sm">&mdash;</span>
-                {% else %}
-                <span class="font-bold font-mono text-emerald-700 text-base">{{ item.received_bags }}</span>
-                {% endif %}
-              </td>
-
-              <!-- Damaged Bags -->
-              <td class="p-3 text-center">
-                {% if dispatch.status == 'DISPATCHED' and can_receive %}
-                <input
-                  type="number"
-                  name="damaged_{{ item.id }}"
-                  id="dmg_{{ item.id }}"
-                  value="0"
-                  min="0"
-                  max="{{ item.dispatched_bags }}"
-                  required
-                  class="damaged-input w-28 border-2 border-amber-400 rounded-xl px-3 py-2.5 text-center font-bold text-base font-mono outline-none focus:ring-2 focus:ring-amber-200"
-                />
-                {% elif dispatch.status == 'DISPATCHED' %}
-                <span class="text-slate-400 font-mono text-sm">&mdash;</span>
-                {% else %}
-                <span class="font-bold font-mono text-amber-700 text-base">{{ item.damaged_bags }}</span>
-                {% endif %}
-              </td>
-
-              <!-- Missing Bags (Calculated Live) -->
-              <td class="p-3 text-center font-black font-mono text-base text-rose-600" id="missing_{{ item.id }}">
-                {% if dispatch.status == 'DISPATCHED' and can_receive %}
-                0
-                {% elif dispatch.status == 'DISPATCHED' %}
-                <span class="text-slate-400 font-normal">&mdash;</span>
-                {% else %}
-                {{ item.missing_bags }}
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+  <!-- Printable Official Dispatch Manifest Card -->
+  <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 print:border-2 print:border-slate-800 print:rounded-none print:p-5 print:shadow-none print-card page-break-avoid space-y-5">
+    
+    <!-- Official Republic Letterhead (Prominent in Print) -->
+    <div class="border-b-2 border-slate-900 pb-4 text-center">
+      <div class="flex items-center justify-center gap-3 mb-1.5">
+        <div class="w-12 h-12 rounded-full border border-amber-600/40 bg-amber-50 flex items-center justify-center text-2xl shrink-0 print:border-slate-800 print:bg-transparent">
+          🏛️
+        </div>
+        <div>
+          <h2 class="text-xs uppercase font-extrabold tracking-widest text-slate-800 print:text-black">
+            {% trans "DEMOCRATIC SOCIALIST REPUBLIC OF SRI LANKA" %}
+          </h2>
+          <h1 class="text-sm sm:text-base uppercase font-black tracking-wide text-slate-950 print:text-black">
+            {% trans "Ministry of Agriculture • Department of Agrarian Development" %}
+          </h1>
+          <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider print:text-black mt-0.5">
+            {% trans "Warehouse Stock Dispatch Manifest & Goods Received Note (GRN)" %}
+          </p>
+        </div>
       </div>
 
-      <!-- Discrepancy Reason Field (Shown dynamically when damaged > 0 or missing > 0) -->
-      {% if dispatch.status == 'DISPATCHED' and can_receive %}
-      <div id="discrepancy-reason-box" class="hidden bg-amber-50 border-2 border-amber-300 p-5 rounded-2xl space-y-2">
-        <label for="discrepancy_reason" class="block text-sm font-black text-amber-900">
-          ⚠️ {% trans "Discrepancy Incident Reason (Mandatory)" %}:
-        </label>
-        <textarea
-          name="discrepancy_reason"
-          id="discrepancy_reason"
-          rows="3"
-          placeholder="{% trans "Explain why bags were damaged or missing in transit (e.g. rain damage during lorry transport, count shortage)..." %}"
-          class="w-full border-2 border-amber-300 rounded-xl p-3 text-sm focus:border-amber-600 focus:ring-2 focus:ring-amber-200 outline-none"
-        ></textarea>
-        <p class="text-xs text-amber-800">
-          {% trans "This note will be permanently logged in the audit ledger and flagged for Auditor inspection." %}
+      <!-- Dispatch Manifest Route & QR Header -->
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pt-3 mt-2 border-t border-slate-200 print:border-slate-400">
+        <div class="text-left space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xs uppercase font-extrabold tracking-wider text-emerald-800 bg-emerald-100 px-3 py-0.5 rounded-full print:bg-transparent print:border print:border-slate-800 print:text-black">
+              {% trans "WAREHOUSE STOCK DISPATCH" %}
+            </span>
+            <span class="font-mono font-black text-xl text-slate-900 print:text-black">
+              {{ dispatch.dispatch_reference }}
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-700">
+            {% trans "From" %}: <strong class="text-slate-900">{{ dispatch.warehouse.name }}</strong> &rarr; 
+            {% trans "To" %}: <strong class="text-emerald-900 print:text-black">{{ dispatch.asc_centre.name }}</strong>
+          </p>
+          <p class="text-[11px] text-slate-500">
+            {% trans "Dispatched at" %}: <span class="font-mono text-slate-700 font-semibold">{{ dispatch.dispatched_at|date:"Y-m-d H:i" }}</span> &bull; 
+            {% trans "Status" %}: 
+            <strong class="{% if dispatch.status == 'RECEIVED' %}text-emerald-700{% elif dispatch.status == 'DISPATCHED' %}text-blue-600{% else %}text-amber-700{% endif %} print:text-black">
+              {{ dispatch.get_status_display }}
+            </strong>
+          </p>
+        </div>
+
+        <!-- Manifest QR Code -->
+        <div class="text-center p-2 bg-slate-50 rounded-xl border border-slate-200 print:bg-transparent print:border-slate-400 shrink-0">
+          <img src="data:image/png;base64,{{ qr_base64 }}" alt="Dispatch QR" class="w-20 h-20 mx-auto border p-1 rounded-lg bg-white print:border-slate-800" />
+          <span class="text-[10px] font-mono text-slate-500 block mt-0.5">{% trans "Manifest QR Code" %}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Discrepancy Alert If Already Logged -->
+    {% if discrepancies %}
+    <div class="bg-amber-50 border-2 border-amber-400 p-4 rounded-xl print:bg-transparent print:border-slate-800 space-y-2">
+      <h3 class="font-black text-amber-900 print:text-black flex items-center gap-2 text-xs uppercase tracking-wider">
+        <span>⚠️</span> {% trans "Recorded Discrepancy on this Dispatch" %}
+      </h3>
+      {% for disc in discrepancies %}
+      <div class="bg-white p-3 rounded-lg border border-amber-200 print:border-slate-400 text-xs space-y-1">
+        <div class="flex justify-between items-center text-[11px] text-slate-500">
+          <span>{% trans "Logged by" %}: <strong>{{ disc.recorded_by.username }}</strong></span>
+          <span>{{ disc.created_at|date:"Y-m-d H:i" }}</span>
+        </div>
+        <p class="font-bold text-amber-900 print:text-black">
+          {{ disc.damaged_bags }} {% trans "Damaged Bags" %}, {{ disc.missing_bags }} {% trans "Missing Bags" %}
+        </p>
+        <p class="text-slate-700 text-xs italic">
+          &ldquo;{{ disc.reason }}&rdquo;
         </p>
       </div>
+      {% endfor %}
+    </div>
+    {% endif %}
 
-      <!-- Live Calculation Summary Banner -->
-      <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-wrap justify-between items-center text-sm gap-2">
-        <div>
-          <span class="text-slate-500">{% trans "Usable bags to add to ASC Stock" %}:</span>
-          <strong id="total-usable-display" class="text-emerald-700 text-base font-mono">0</strong>
-        </div>
-        <div>
-          <span class="text-slate-500">{% trans "Total Discrepancies" %}:</span>
-          <strong id="total-discrepancy-display" class="text-slate-700 text-base font-mono">0</strong>
-        </div>
+    <!-- Reconciliation & Supply Ledger Table -->
+    <div class="border border-slate-300 rounded-xl overflow-hidden print:rounded-none">
+      <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center print:bg-slate-100">
+        <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
+          <span>📦</span> {% trans "Reconciliation & Usable Stock Verification" %}
+        </h3>
+        {% if dispatch.status != 'DISPATCHED' %}
+        <span class="bg-slate-200 text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase print:border print:border-slate-400">
+          {% trans "Read-Only (Receiving Completed)" %}
+        </span>
+        {% elif not can_receive %}
+        <span class="bg-slate-200 text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase print:border print:border-slate-400">
+          {% trans "Read-Only (In Transit — Awaiting ASC Receiving)" %}
+        </span>
+        {% endif %}
       </div>
 
-      <!-- Submit Button -->
-      <div class="pt-4 flex justify-end">
-        <button
-          type="submit"
-          class="touch-target bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-extrabold text-lg py-4 px-8 rounded-xl shadow-md transition duration-150 transform active:scale-[0.99] flex items-center justify-center gap-2"
-        >
-          <span>✅</span>
-          <span>{% trans "Confirm Receipt & Update ASC Usable Stock (Atomic)" %}</span>
-        </button>
-      </div>
-      {% endif %}
+      <form method="post" id="receiving-form" class="p-4 sm:p-5 space-y-5">
+        {% csrf_token %}
+        
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-300 text-slate-700 font-bold uppercase text-[10px] tracking-wider">
+                <th class="p-2.5 border-r border-slate-200">{% trans "Batch & Product" %}</th>
+                <th class="p-2.5 border-r border-slate-200 text-center">{% trans "Dispatched" %}</th>
+                <th class="p-2.5 border-r border-slate-200 text-center">{% trans "Good Condition" %}</th>
+                <th class="p-2.5 border-r border-slate-200 text-center">{% trans "Damaged" %}</th>
+                <th class="p-2.5 text-center">{% trans "Missing (Auto)" %}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+              <tr class="border-b border-slate-200 bg-white" data-item-id="{{ item.id }}" data-dispatched="{{ item.dispatched_bags }}">
+                <td class="p-2.5 font-medium border-r border-slate-200">
+                  <span class="font-bold text-slate-900 block text-xs sm:text-sm">{{ item.batch.product.name }}</span>
+                  <span class="font-mono text-[11px] text-slate-500">Batch: {{ item.batch.batch_number }} (Exp: {{ item.batch.expiry_date|date:"Y-m-d" }})</span>
+                </td>
+                
+                <td class="p-2.5 font-black text-center font-mono text-sm border-r border-slate-200">
+                  {{ item.dispatched_bags }}
+                </td>
 
-    </form>
+                <!-- Good Received Bags -->
+                <td class="p-2.5 text-center border-r border-slate-200">
+                  {% if dispatch.status == 'DISPATCHED' and can_receive %}
+                  <input
+                    type="number"
+                    name="received_{{ item.id }}"
+                    id="rec_{{ item.id }}"
+                    value="{{ item.dispatched_bags }}"
+                    min="0"
+                    max="{{ item.dispatched_bags }}"
+                    required
+                    class="good-input w-24 border-2 border-emerald-500 rounded-lg px-2 py-1 text-center font-bold text-sm font-mono outline-none focus:ring-2 focus:ring-emerald-200 print:border-none print:w-auto"
+                  />
+                  {% elif dispatch.status == 'DISPATCHED' %}
+                  <span class="text-slate-400 font-mono text-xs">&mdash;</span>
+                  {% else %}
+                  <span class="font-bold font-mono text-emerald-800 text-sm print:text-black">{{ item.received_bags }}</span>
+                  {% endif %}
+                </td>
+
+                <!-- Damaged Bags -->
+                <td class="p-2.5 text-center border-r border-slate-200">
+                  {% if dispatch.status == 'DISPATCHED' and can_receive %}
+                  <input
+                    type="number"
+                    name="damaged_{{ item.id }}"
+                    id="dmg_{{ item.id }}"
+                    value="0"
+                    min="0"
+                    max="{{ item.dispatched_bags }}"
+                    required
+                    class="damaged-input w-24 border-2 border-amber-400 rounded-lg px-2 py-1 text-center font-bold text-sm font-mono outline-none focus:ring-2 focus:ring-amber-200 print:border-none print:w-auto"
+                  />
+                  {% elif dispatch.status == 'DISPATCHED' %}
+                  <span class="text-slate-400 font-mono text-xs">&mdash;</span>
+                  {% else %}
+                  <span class="font-bold font-mono text-amber-800 text-sm print:text-black">{{ item.damaged_bags }}</span>
+                  {% endif %}
+                </td>
+
+                <!-- Missing Bags (Calculated Live) -->
+                <td class="p-2.5 text-center font-black font-mono text-sm text-rose-600 print:text-black" id="missing_{{ item.id }}">
+                  {% if dispatch.status == 'DISPATCHED' and can_receive %}
+                  0
+                  {% elif dispatch.status == 'DISPATCHED' %}
+                  <span class="text-slate-400 font-normal">&mdash;</span>
+                  {% else %}
+                  {{ item.missing_bags }}
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Discrepancy Reason Field (Shown dynamically when damaged > 0 or missing > 0) -->
+        {% if dispatch.status == 'DISPATCHED' and can_receive %}
+        <div id="discrepancy-reason-box" class="hidden bg-amber-50 border-2 border-amber-300 p-4 rounded-xl space-y-2 no-print">
+          <label for="discrepancy_reason" class="block text-xs font-black text-amber-900">
+            ⚠️ {% trans "Discrepancy Incident Reason (Mandatory)" %}:
+          </label>
+          <textarea
+            name="discrepancy_reason"
+            id="discrepancy_reason"
+            rows="2"
+            placeholder="{% trans "Explain why bags were damaged or missing in transit (e.g. rain damage during lorry transport, count shortage)..." %}"
+            class="w-full border-2 border-amber-300 rounded-lg p-2.5 text-xs focus:border-amber-600 focus:ring-2 focus:ring-amber-200 outline-none"
+          ></textarea>
+          <p class="text-[11px] text-amber-800">
+            {% trans "This note will be permanently logged in the audit ledger and flagged for Auditor inspection." %}
+          </p>
+        </div>
+        {% endif %}
+
+        <!-- Live Calculation Summary Banner -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-wrap justify-between items-center text-xs gap-2 print:bg-slate-100">
+          <div>
+            <span class="text-slate-500 uppercase tracking-wide font-semibold text-[10px]">{% trans "Usable bags to add to ASC Stock" %}:</span>
+            <strong id="total-usable-display" class="text-emerald-800 text-sm font-mono ml-1 print:text-black">0 bags</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 uppercase tracking-wide font-semibold text-[10px]">{% trans "Total Discrepancies" %}:</span>
+            <strong id="total-discrepancy-display" class="text-slate-800 text-sm font-mono ml-1 print:text-black">0</strong>
+          </div>
+        </div>
+
+        <!-- Submit Button (.no-print) -->
+        {% if dispatch.status == 'DISPATCHED' and can_receive %}
+        <div class="pt-3 flex justify-end no-print">
+          <button
+            type="submit"
+            class="touch-target bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-black text-base py-3.5 px-7 rounded-xl shadow-md transition duration-150 transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>✅</span>
+            <span>{% trans "Confirm Receipt & Update ASC Usable Stock (Atomic)" %}</span>
+          </button>
+        </div>
+        {% endif %}
+
+      </form>
+    </div>
+
+    <!-- Official Signature Lines for Printed Goods Received Note (GRN) -->
+    <div class="border-t-2 border-slate-900 pt-5 mt-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end mb-4">
+        
+        <!-- Left: Warehouse Dispatch Officer -->
+        <div class="space-y-4 text-xs">
+          <div class="border-b border-dashed border-slate-500 w-full mb-1"></div>
+          <div class="flex justify-between text-[11px] text-slate-700 print:text-black">
+            <span>{% trans "Dispatched by (Warehouse Officer)" %}: <strong>{{ dispatch.created_by.get_full_name|default:dispatch.created_by.username }}</strong></span>
+            <span class="font-medium italic">{% trans "Signature / Date" %}</span>
+          </div>
+          <span class="text-[10px] text-slate-500 block">{% trans "Warehouse" %}: {{ dispatch.warehouse.name }}</span>
+        </div>
+
+        <!-- Right: Receiving ASC Officer -->
+        <div class="space-y-4 text-xs">
+          <div class="border-b border-dashed border-slate-500 w-full mb-1"></div>
+          <div class="flex justify-between text-[11px] text-slate-700 print:text-black">
+            <span>{% trans "Received by (ASC Officer / Head)" %}: <strong>{% if receiving_officer %}{{ receiving_officer.get_full_name|default:receiving_officer.username }}{% else %}{{ user.get_full_name|default:user.username }}{% endif %}</strong></span>
+            <span class="font-medium italic">{% trans "Signature / Date" %}</span>
+          </div>
+          <span class="text-[10px] text-slate-500 block">{% trans "Agrarian Service Centre" %}: {{ dispatch.asc_centre.name }}</span>
+        </div>
+
+      </div>
+
+      <!-- Legal Traceability Footer -->
+      <div class="border-t border-slate-200 pt-2 text-center text-[9px] text-slate-500 flex flex-col sm:flex-row justify-between items-center gap-1 print:border-slate-400">
+        <span class="font-semibold">🌱 {% trans "FertiTracker National Fertilizer Traceability System" %}</span>
+        <span>{% trans "System-generated immutable record • FertiTracker National Traceability System." %}</span>
+      </div>
+    </div>
+
   </div>
 
 </div>
@@ -229,12 +315,12 @@
         let missing = dispatched - (recVal + dmgVal);
         if (missing < 0) {
           missingCell.textContent = "Error (> Dispatched)";
-          missingCell.className = "p-3 text-center font-black font-mono text-base text-rose-700";
+          missingCell.className = "p-2.5 text-center font-black font-mono text-sm text-rose-700";
         } else {
           missingCell.textContent = missing;
           missingCell.className = missing > 0 
-            ? "p-3 text-center font-black font-mono text-base text-rose-600" 
-            : "p-3 text-center font-black font-mono text-base text-slate-400";
+            ? "p-2.5 text-center font-black font-mono text-sm text-rose-600 print:text-black" 
+            : "p-2.5 text-center font-black font-mono text-sm text-slate-400 print:text-black";
         }
 
         totalUsable += recVal;

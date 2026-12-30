@@ -2,116 +2,246 @@
 {% load i18n %}
 
 {% block content %}
-<div class="max-w-lg mx-auto bg-white p-8 rounded-2xl shadow-md border border-slate-200">
-  <div class="text-center border-b border-slate-200 pb-4 mb-5">
-    <h1 class="text-2xl font-black text-emerald-800 tracking-tight">🌱 FertiTracker</h1>
-    <p class="text-xs text-slate-500 font-medium">
-      {% trans "Democratic Socialist Republic of Sri Lanka" %} &bull; {% trans "Official Digital Fertilizer Distribution Receipt" %}
-    </p>
-    <span class="inline-block mt-2 font-mono font-bold bg-slate-100 text-slate-800 px-3.5 py-1 rounded-lg text-sm border border-slate-300">
-      {{ distribution.receipt_number }}
-    </span>
+<div class="max-w-3xl mx-auto print:max-w-none print:w-full print:m-0 print:p-0">
+
+  <!-- Printable Official Government Receipt Card -->
+  <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-md border border-slate-300 print:shadow-none print:border-2 print:border-slate-800 print:rounded-none print:p-5 print-card page-break-avoid">
+    
+    <!-- 1. Official Letterhead Header -->
+    <div class="border-b-2 border-slate-900 pb-4 mb-4 text-center">
+      <div class="flex items-center justify-center gap-3 mb-1.5">
+        <!-- National Emblem Icon / Insignia -->
+        <div class="w-12 h-12 rounded-full border border-amber-600/40 bg-amber-50 flex items-center justify-center text-2xl shadow-inner shrink-0 print:border-slate-800 print:bg-transparent">
+          🏛️
+        </div>
+        <div>
+          <h2 class="text-xs uppercase font-extrabold tracking-widest text-slate-800 print:text-black">
+            {% trans "DEMOCRATIC SOCIALIST REPUBLIC OF SRI LANKA" %}
+          </h2>
+          <h1 class="text-sm sm:text-base uppercase font-black tracking-wide text-slate-950 print:text-black">
+            {% trans "Ministry of Agriculture • Department of Agrarian Development" %}
+          </h1>
+          <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider print:text-black mt-0.5">
+            {% trans "OFFICIAL FERTILIZER DISTRIBUTION RECEIPT" %}
+          </p>
+        </div>
+      </div>
+
+      <!-- Receipt Voucher Ref & Verified Stamp -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 mt-2 border-t border-slate-200 print:border-slate-400 text-xs">
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-500 uppercase tracking-wider font-bold text-[11px]">{% trans "Voucher Ref" %}:</span>
+          <span class="font-mono font-black text-slate-950 text-sm bg-slate-100 px-2.5 py-0.5 rounded border border-slate-300 print:bg-white print:border-black">
+            {{ distribution.receipt_number }}
+          </span>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-xs font-black uppercase tracking-wider print:border-slate-800 print:bg-transparent print:text-black">
+          <span>✅</span> {% trans "VERIFIED & ISSUED" %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Structured Two-Column Metadata Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-xs">
+      
+      <!-- Left Column: Beneficiary Details -->
+      <div class="border border-slate-300 rounded-xl p-3.5 bg-slate-50/60 print:bg-transparent print:rounded-none space-y-2">
+        <div class="text-[10px] font-black text-slate-600 uppercase tracking-wider border-b border-slate-200 pb-1 flex items-center justify-between">
+          <span>{% trans "Beneficiary (Farmer) Details" %}</span>
+          <span>👨‍🌾</span>
+        </div>
+        <div class="flex justify-between items-start gap-2">
+          <span class="text-slate-500">{% trans "Farmer Full Name" %}:</span>
+          <strong class="text-slate-900 text-right">{{ distribution.farmer.full_name }}</strong>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500">{% trans "National Identity Card (NIC)" %}:</span>
+          <strong class="font-mono text-slate-900 font-bold">{{ distribution.farmer.masked_nic }}</strong>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500">{% trans "ARPA Division" %}:</span>
+          <span class="text-slate-800 font-medium">{{ distribution.farmer.arpa_division|default:distribution.asc_centre.name }}</span>
+        </div>
+        <div class="flex justify-between items-center border-t border-slate-200 pt-1.5">
+          <span class="text-slate-500">{% trans "Remaining Season Quota" %}:</span>
+          <strong class="font-mono text-emerald-800 font-black print:text-black">
+            {% if entitlement %}{{ entitlement.remaining_kg }} kg{% else %}0.00 kg{% endif %}
+          </strong>
+        </div>
+      </div>
+
+      <!-- Right Column: Issuance & Traceability Details -->
+      <div class="border border-slate-300 rounded-xl p-3.5 bg-slate-50/60 print:bg-transparent print:rounded-none space-y-2">
+        <div class="text-[10px] font-black text-slate-600 uppercase tracking-wider border-b border-slate-200 pb-1 flex items-center justify-between">
+          <span>{% trans "Issuance & Traceability Details" %}</span>
+          <span>🏛️</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500">{% trans "Issuing ASC Centre" %}:</span>
+          <strong class="text-slate-900">{{ distribution.asc_centre.name }}</strong>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500">{% trans "Cultivation Season" %}:</span>
+          <span class="text-slate-800 font-medium">{{ distribution.season.name }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500">{% trans "Verification Channel" %}:</span>
+          <strong class="{% if distribution.issue_method == 'ASSISTED' %}text-amber-700{% else %}text-emerald-700{% endif %} print:text-black">
+            {{ distribution.get_issue_method_display }}
+          </strong>
+        </div>
+        {% if distribution.issue_method == 'ASSISTED' and distribution.assisted_approval %}
+        <div class="flex justify-between text-[11px] text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 print:bg-transparent print:border-slate-300 print:text-black">
+          <span>{% trans "Approved by" %}:</span>
+          <span class="font-bold">{{ distribution.assisted_approval.approved_by.username }} ({% trans "ASC Head" %})</span>
+        </div>
+        {% endif %}
+        <div class="flex justify-between items-center border-t border-slate-200 pt-1.5">
+          <span class="text-slate-500">{% trans "Timestamp" %}:</span>
+          <strong class="font-mono text-slate-800">{{ distribution.distributed_at|date:"Y-m-d H:i:s" }} <span class="text-[10px] text-slate-500">(Asia/Colombo)</span></strong>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 3. Itemized Supply Table (Clean Tabular Ledger) -->
+    <div class="mb-5 overflow-hidden">
+      <table class="w-full text-left border-collapse border border-slate-300 text-xs">
+        <thead>
+          <tr class="bg-slate-100 border-b border-slate-300 text-slate-700 font-black uppercase text-[10px] tracking-wider print:bg-slate-100">
+            <th class="p-2.5 border-r border-slate-300">{% trans "Item Description" %}</th>
+            <th class="p-2.5 border-r border-slate-300">{% trans "Batch Number" %}</th>
+            <th class="p-2.5 border-r border-slate-300">{% trans "Expiry Date (FEFO)" %}</th>
+            <th class="p-2.5 text-right">{% trans "Quantity Issued" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="border-b border-slate-200 bg-white">
+            <td class="p-2.5 font-bold text-slate-900 border-r border-slate-300">
+              {{ distribution.batch.product.name }}
+            </td>
+            <td class="p-2.5 font-mono text-slate-800 border-r border-slate-300">
+              {{ distribution.batch.batch_number }}
+            </td>
+            <td class="p-2.5 font-mono text-slate-800 border-r border-slate-300">
+              {{ distribution.batch.expiry_date|date:"Y-m-d" }}
+            </td>
+            <td class="p-2.5 text-right font-black font-mono text-slate-950 text-sm">
+              {{ distribution.quantity_kg }} kg
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="bg-emerald-50/70 border-t-2 border-slate-900 font-bold print:bg-slate-100">
+            <td colspan="3" class="p-2.5 text-right uppercase text-[11px] text-slate-800 border-r border-slate-300">
+              {% trans "Total Net Quantity Delivered" %}:
+            </td>
+            <td class="p-2.5 text-right font-black font-mono text-emerald-950 text-base print:text-black">
+              {{ distribution.quantity_kg }} kg
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- 4. Cryptographic Verification & Official Signature Footer -->
+    <div class="border-t-2 border-slate-900 pt-4 mt-2">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end mb-4">
+        
+        <!-- Left: Receipt QR Code & Authenticity Hash -->
+        <div class="flex items-center gap-3">
+          {% if qr_base64 %}
+          <img
+            src="data:image/png;base64,{{ qr_base64 }}"
+            alt="Receipt Verification QR"
+            class="w-20 h-20 border border-slate-300 p-1 rounded bg-white shadow-sm shrink-0 print:shadow-none print:border-slate-800"
+          />
+          {% endif %}
+          <div class="space-y-1 text-[10px] text-slate-600 print:text-black">
+            <span class="font-black uppercase tracking-wider text-slate-800 block">
+              {% trans "Cryptographic Verification" %}
+            </span>
+            <span class="font-mono text-[9px] text-slate-500 break-all block">
+              SHA-256: {{ receipt_hash|slice:":32" }}...
+            </span>
+            <p class="text-[9px] text-slate-500 leading-tight">
+              {% trans "Scan to verify genuine Ministry issuance on national ledger." %}
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Official Signature Lines -->
+        <div class="space-y-5 text-xs">
+          <div>
+            <div class="border-b border-dashed border-slate-500 w-full mb-1"></div>
+            <div class="flex justify-between text-[10px] text-slate-600 print:text-black">
+              <span>{% trans "Issuing Officer" %}: <strong>{{ distribution.issued_by.get_full_name|default:distribution.issued_by.username }}</strong></span>
+              <span class="font-medium italic">{% trans "Signature / Official Stamp" %}</span>
+            </div>
+          </div>
+          <div>
+            <div class="border-b border-dashed border-slate-500 w-full mb-1"></div>
+            <div class="flex justify-between text-[10px] text-slate-600 print:text-black">
+              <span>{% trans "Beneficiary Farmer" %}: <strong>{{ distribution.farmer.full_name }}</strong></span>
+              <span class="font-medium italic">{% trans "Farmer Signature / Thumbprint" %}</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Legal Disclaimer -->
+      <div class="border-t border-slate-200 pt-2 text-center text-[9px] text-slate-500 flex flex-col sm:flex-row justify-between items-center gap-1 print:border-slate-400">
+        <span class="font-semibold">🌱 {% trans "FertiTracker National Fertilizer Traceability System" %}</span>
+        <span>{% trans "System-generated immutable record • Department of Agrarian Development • Sri Lanka" %}</span>
+      </div>
+    </div>
+
   </div>
 
-  <div class="space-y-2.5 text-sm text-slate-700 mb-6 divide-y divide-slate-100">
-    <div class="pt-2 flex justify-between">
-      <span class="text-slate-500">{% trans "Farmer Name" %}:</span>
-      <span class="font-bold text-slate-900">{{ distribution.farmer.full_name }}</span>
-    </div>
-
-    <!-- Personal Data Protection: masked NIC -->
-    <div class="pt-2 flex justify-between">
-      <span class="text-slate-500">{% trans "Farmer NIC" %}:</span>
-      <span class="font-mono font-bold text-slate-900">{{ distribution.farmer.masked_nic }}</span>
-    </div>
-
-    <div class="pt-2 flex justify-between">
-      <span class="text-slate-500">{% trans "ASC Centre" %}:</span>
-      <span class="font-bold text-slate-900">{{ distribution.asc_centre.name }}</span>
-    </div>
-
-    <div class="pt-2 flex justify-between">
-      <span class="text-slate-500">{% trans "Season" %}:</span>
-      <span class="font-medium text-slate-800">{{ distribution.season.name }}</span>
-    </div>
-
-    <div class="pt-2 flex justify-between">
-      <span class="text-slate-500">{% trans "Fertilizer Product" %}:</span>
-      <span class="font-bold text-slate-800">{{ distribution.batch.product.name }}</span>
-    </div>
-
-    <div class="pt-2 flex justify-between">
-      <span class="text-slate-500">{% trans "Batch Number" %}:</span>
-      <span class="font-mono text-slate-800">{{ distribution.batch.batch_number }}</span>
-    </div>
-
-    <div class="pt-2 flex justify-between items-center">
-      <span class="text-slate-500">{% trans "Quantity Issued" %}:</span>
-      <span class="font-extrabold text-base text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
-        {{ distribution.quantity_kg }} kg
-      </span>
-    </div>
-
-    <div class="pt-2 flex justify-between">
-      <span class="text-slate-500">{% trans "Verification Channel" %}:</span>
-      <span class="font-bold {% if distribution.issue_method == 'ASSISTED' %}text-amber-700{% else %}text-emerald-700{% endif %}">
-        {{ distribution.get_issue_method_display }}
-      </span>
-    </div>
-
-    {% if distribution.issue_method == 'ASSISTED' and distribution.assisted_approval %}
-    <div class="pt-2 flex justify-between text-xs bg-amber-50 p-2 rounded-lg border border-amber-200">
-      <span class="text-amber-800 font-bold">{% trans "Two-Officer Approver" %}:</span>
-      <span class="text-amber-900 font-medium">
-        {{ distribution.assisted_approval.approved_by.username }} ({% trans "ASC Head" %}) &bull; {{ distribution.assisted_approval.get_reason_display }}
-      </span>
-    </div>
-    {% endif %}
-
-    <div class="pt-2 flex justify-between">
-      <span class="text-slate-500">{% trans "Issuing Officer" %}:</span>
-      <span class="font-medium text-slate-900">{{ distribution.issued_by.username }}</span>
-    </div>
-
-    <div class="pt-2 flex justify-between">
-      <span class="text-slate-500">{% trans "Timestamp" %}:</span>
-      <span class="font-mono text-xs text-slate-600">{{ distribution.distributed_at|date:"Y-m-d H:i:s" }}</span>
-    </div>
-  </div>
-
-  <div class="text-center pt-2 flex gap-3">
+  <!-- 5. Screen-Only Action Bar (.no-print) -->
+  <div class="no-print mt-6 flex flex-wrap gap-3 justify-center items-center">
     <button
       onclick="window.print()"
-      class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm px-4 py-3 rounded-xl shadow transition flex items-center justify-center gap-2"
+      class="bg-slate-900 hover:bg-black text-white font-extrabold text-sm px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer touch-target"
     >
-      <span>🖨️</span>
-      <span>{% trans "Print Receipt" %}</span>
+      <span class="text-lg">🖨️</span>
+      <span>{% trans "Print / Download PDF" %}</span>
     </button>
+
     {% if user.role == 'ASC_OFFICER' or user.role == 'ADMIN' or user.is_superuser %}
     <a
       href="{% url 'asc_scanner' %}"
-      class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-4 py-3 rounded-xl shadow transition flex items-center justify-center gap-2"
+      class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-md transition flex items-center gap-2 touch-target"
     >
-      <span>📷</span>
+      <span class="text-lg">📷</span>
       <span>{% trans "Counter Scanner" %}</span>
+    </a>
+    <a
+      href="{% url 'dashboard' %}"
+      class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm px-5 py-3 rounded-xl transition flex items-center gap-1.5 touch-target"
+    >
+      <span>←</span>
+      <span>{% trans "Dashboard" %}</span>
     </a>
     {% elif user.role == 'FARMER' %}
     <a
       href="{% url 'farmer_dashboard' %}"
-      class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-4 py-3 rounded-xl shadow transition flex items-center justify-center gap-2"
+      class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-md transition flex items-center gap-2 touch-target"
     >
-      <span>📱</span>
+      <span class="text-lg">📱</span>
       <span>{% trans "My QR & Quota" %}</span>
     </a>
     {% else %}
     <a
       href="{% url 'reports_search' %}"
-      class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-4 py-3 rounded-xl shadow transition flex items-center justify-center gap-2"
+      class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-md transition flex items-center gap-2 touch-target"
     >
-      <span>📊</span>
+      <span class="text-lg">📊</span>
       <span>{% trans "Reports" %}</span>
     </a>
     {% endif %}
   </div>
+
 </div>
 {% endblock %}

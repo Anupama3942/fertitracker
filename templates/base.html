@@ -5,6 +5,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="text-scale" content="scale" />
     <title>{% trans "FertiTracker" %} - {% trans "Fertilizer Traceability System" %}</title>
 
     <!-- Local Offline Tailwind CSS (Runs with zero internet during Expo demo) -->
@@ -47,6 +48,84 @@
         padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
         padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
       }
+      /* Modern native <dialog> defaults, scroll containment & backdrop */
+      dialog:modal {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+        overscroll-behavior: contain;
+        background-color: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(3px);
+      }
+
+      /* =========================================================================
+         Strict Government-Grade Print Stylesheet (@media print)
+         ========================================================================= */
+      @media print {
+        @page {
+          size: A4 portrait;
+          margin: 10mm 12mm 10mm 12mm;
+        }
+
+        /* 1. Hide all web chrome, navigation, headers, footers & screen action bars */
+        header,
+        nav,
+        footer,
+        .no-print,
+        .print\:hidden,
+        #demo-banner,
+        .alert-messages,
+        dialog {
+          display: none !important;
+        }
+
+        /* 2. Reset body, root and background for crisp printing */
+        html, body {
+          background: #ffffff !important;
+          color: #0f172a !important;
+          font-size: 10.5pt !important;
+          line-height: 1.35 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+
+        /* 3. Main container unconstrained */
+        main {
+          margin: 0 !important;
+          padding: 0 !important;
+          max-width: 100% !important;
+          width: 100% !important;
+        }
+
+        /* 4. Remove heavy drop shadows; replace with clean crisp borders */
+        .shadow,
+        .shadow-sm,
+        .shadow-md,
+        .shadow-lg,
+        .shadow-xl,
+        .shadow-2xl {
+          box-shadow: none !important;
+        }
+
+        /* 5. Prevent awkward page breaks inside cards, tables and headers */
+        .page-break-avoid,
+        .print-card,
+        table,
+        tr,
+        .official-header,
+        .official-footer {
+          break-inside: avoid !important;
+          page-break-inside: avoid !important;
+        }
+
+        /* 6. High-contrast table lines */
+        th, td {
+          border-color: #cbd5e1 !important;
+        }
+      }
     </style>
   </head>
   <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
@@ -62,7 +141,7 @@
     {% endif %}
 
     <!-- Top Government Utility Bar -->
-    <header class="bg-emerald-900 text-emerald-100 text-xs py-1.5 px-4 border-b border-emerald-800">
+    <header class="bg-emerald-900 text-emerald-100 text-xs py-1.5 px-4 border-b border-emerald-800 print:hidden no-print">
       <div class="max-w-7xl mx-auto flex justify-between items-center">
         <span class="tracking-wide hidden sm:inline">
           🏛️ {% trans "National Fertilizer Distribution Traceability System" %} &bull; Sri Lanka
@@ -110,7 +189,7 @@
     </header>
 
     <!-- Main Navigation Bar -->
-    <nav class="bg-emerald-800 text-white shadow-md">
+    <nav class="bg-emerald-800 text-white shadow-md print:hidden no-print">
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
         <!-- Logo -->
         <a
@@ -255,7 +334,7 @@
     <!-- Main Content Container (Large font, comfortable spacing for non-tech users) -->
     <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full">
       {% if messages %}
-      <div class="mb-6 space-y-2">
+      <div class="mb-6 space-y-2 print:hidden no-print alert-messages">
         {% for message in messages %}
         <div
           class="p-4 rounded-xl font-medium text-sm md:text-base shadow-sm border flex items-center gap-3 {% if message.tags == 'error' %}bg-rose-50 border-rose-300 text-rose-900{% elif message.tags == 'success' %}bg-emerald-50 border-emerald-300 text-emerald-900{% else %}bg-blue-50 border-blue-300 text-blue-900{% endif %}"
@@ -273,7 +352,7 @@
     </main>
 
     <!-- Accessible Government Footer -->
-    <footer class="bg-slate-900 text-slate-400 py-6 text-xs border-t border-slate-800 mt-auto">
+    <footer class="bg-slate-900 text-slate-400 py-6 text-xs border-t border-slate-800 mt-auto print:hidden no-print">
       <div class="max-w-7xl mx-auto px-4 text-center space-y-1">
         <p class="font-medium text-slate-300 text-sm">
           🌱 FertiTracker &bull; Department of Agrarian Development &bull; Sri Lanka

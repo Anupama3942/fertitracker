@@ -19,7 +19,7 @@
     </div>
     <div class="flex flex-wrap gap-2 print:hidden">
       <a
-        href="?asc_centre={{ selected_asc }}&officer={{ selected_officer }}&start_date={{ start_date }}&end_date={{ end_date }}&export=csv"
+        href="?{% if selected_asc %}asc_centre={{ selected_asc }}&{% endif %}{% if selected_officer %}officer={{ selected_officer }}&{% endif %}{% if start_date %}start_date={{ start_date }}&{% endif %}{% if end_date %}end_date={{ end_date }}&{% endif %}export=csv"
         class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2 rounded-xl text-xs transition shadow-sm"
       >
         📥 {% trans "Export CSV" %}

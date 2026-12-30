@@ -16,3 +16,14 @@ staticfiles/
 .vscode/
 .idea/
 ~$*
+.DS_Store
+Thumbs.db
+
+# Testing & Coverage
+.coverage
+htmlcov/
+*.log
+
+# Gemini & Agent Scratchpads
+.gemini/
+

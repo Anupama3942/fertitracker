@@ -9,26 +9,26 @@ All concurrency, row-locking, and transaction tests run against a live **Postgre
 
 ### Running the Entire Test Suite
 ```powershell
-# Run all 60 tests against PostgreSQL
-.venv\Scripts\python manage.py test
+# Run all 91 tests against PostgreSQL
+.venv\Scripts\python manage.py test --noinput
 ```
 
 ### Running Specific Test Modules
 ```powershell
 # 1. Accounts & Authentication tests (OTP rate limits, forced password change, lockout, RBAC, single open season)
-.venv\Scripts\python manage.py test accounts.tests
+.venv\Scripts\python manage.py test accounts.tests --noinput
 
 # 2. Inventory, Dispatches & Concurrency tests
-.venv\Scripts\python manage.py test inventory.tests
+.venv\Scripts\python manage.py test inventory.tests --noinput
 
 # 3. Distributions, QR, Two-Officer, FEFO, AuditLog immutability, CSV preview, and Boundary tests
-.venv\Scripts\python manage.py test distributions.tests
+.venv\Scripts\python manage.py test distributions.tests --noinput
 ```
 
 ### Code Coverage Measurement
 ```powershell
 # Run tests under coverage measurement
-.venv\Scripts\coverage run --source='.' manage.py test
+.venv\Scripts\coverage run --source='.' manage.py test --noinput
 
 # View terminal coverage report
 .venv\Scripts\coverage report
@@ -39,7 +39,7 @@ All concurrency, row-locking, and transaction tests run against a live **Postgre
 
 ---
 
-## 2. Test Cases Registry (79 Test Cases)
+## 2. Test Cases Registry (91 Test Cases)
 
 | ID | Module | Test Class | Test Name | Purpose & Business Rule Verified | Status |
 |---|---|---|---|---|---|
@@ -122,6 +122,19 @@ All concurrency, row-locking, and transaction tests run against a live **Postgre
 | **TC-77** | `accounts` | `RoleBasedAccessControlTests` | `test_menu_visibility_for_asc_officer` | Dynamic navbar shows counter/scanner tools to ASC Officer and hides admin/audit tools. | PASS |
 | **TC-78** | `accounts` | `RoleBasedAccessControlTests` | `test_menu_visibility_for_auditor` | Dynamic navbar shows read-only reports/audit logs to Auditor. | PASS |
 | **TC-79** | `accounts` | `RoleBasedAccessControlTests` | `test_menu_visibility_for_farmer` | Dynamic navbar shows only personal QR and quota to Farmer. | PASS |
+| **TC-80** | `accounts` | `RoleBasedAccessControlTests` | `test_asc_head_write_off_modal_present_on_inventory_and_dashboard` | Expired stock write-off modal (`_write_off_modal.html`) renders for ASC Head. | PASS |
+| **TC-81** | `accounts` | `RoleBasedAccessControlTests` | `test_asc_head_write_off_form_submission_success` | ASC Head successfully submits write-off modal with valid reason and bag count. | PASS |
+| **TC-82** | `accounts` | `RoleBasedAccessControlTests` | `test_asc_head_write_off_form_missing_reason_fails` | Write-off submission without mandatory justification note is rejected with error. | PASS |
+| **TC-83** | `distributions` | `CSVExportRobustnessTests` | `test_audit_logs_csv_export_handles_none_user_param` | Audit logs CSV export gracefully handles `user_id` query param without raising exceptions. | PASS |
+| **TC-84** | `distributions` | `CSVExportRobustnessTests` | `test_discrepancy_export_csv_handles_none_params` | Discrepancy report CSV export handles missing or empty filtering parameters cleanly. | PASS |
+| **TC-85** | `distributions` | `CSVExportRobustnessTests` | `test_assisted_issues_export_csv_handles_none_params` | Assisted issues report CSV export handles missing or empty filtering parameters cleanly. | PASS |
+| **TC-86** | `distributions` | `CSVExportRobustnessTests` | `test_reports_export_csv_handles_none_params` | General distribution reports CSV export handles missing or empty filtering parameters cleanly. | PASS |
+| **TC-87** | `distributions` | `RoleBasedUIVisibilityTests` | `test_asc_officer_sees_scanner_and_receiving_controls` | ASC Officer sees operational QR Scanner and destination ASC receiving forms. | PASS |
+| **TC-88** | `distributions` | `RoleBasedUIVisibilityTests` | `test_warehouse_officer_and_auditor_see_read_only_and_no_scanner_links` | Warehouse Officer and Auditor cannot see QR scanner or counter issuance controls. | PASS |
+| **TC-89** | `distributions` | `RoleBasedUIVisibilityTests` | `test_farmer_does_not_see_scanner_or_other_farmers_data` | Farmer interface hides counter scanner tools and isolates other farmers' data. | PASS |
+| **TC-90** | `distributions` | `RoleBasedUIVisibilityTests` | `test_official_government_print_standards_on_receipt_and_manifest` | Printable distribution receipt and GRN manifest adhere to official government letterhead and single-sheet `@media print` standards. | PASS |
+| **TC-91** | `distributions` | `RoleBasedUIVisibilityTests` | `test_farmer_dashboard_accessible_font_toggle` | Farmer dashboard includes accessible large font toggle button (`A+`/`A-`), touch targets, and dynamic state styling. | PASS |
+
 
 ---
 

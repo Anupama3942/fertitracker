@@ -15,8 +15,9 @@ from farmers.models import Farmer
 from distributions.models import AuditLog, FertilizerDistribution
 from .services import SMSNotificationService
 from datetime import timedelta
-from django.db.models import Sum
-from inventory.models import ASCStock, StockDispatch
+from django.db.models import Sum, Q, Count
+from inventory.models import ASCStock, StockDispatch, FertilizerBatch, Discrepancy
+from distributions.models import AuditLog, FertilizerDistribution, AssistedIssueApproval
 from accounts.decorators import role_required
 
 # Create your views here.
@@ -101,127 +102,235 @@ def dashboard_view(request):
     active_seasons = Season.objects.filter(status='ACTIVE')
     open_season = active_seasons.first()
 
-    # Alerts using stock alerts service (near-expiry 60 days, low stock per threshold, expired)
-    from inventory.services import get_stock_alerts
-    from inventory.models import Discrepancy, FertilizerBatch
-    from distributions.models import AssistedIssueApproval
-
-    asc_filter = user.asc_centre if user.role == 'ASC_OFFICER' and user.asc_centre else None
-    stock_alerts = get_stock_alerts(asc_centre=asc_filter)
-    expired_stocks = stock_alerts['expired_stocks']
-    near_expiry_stocks = stock_alerts['near_expiry_stocks']
-    low_stocks = stock_alerts['low_stocks']
-
-    # Stocks QuerySet
-    stocks_qs = ASCStock.objects.select_related('asc_centre', 'batch__product').order_by('batch__expiry_date')
-    if asc_filter:
-        stocks_qs = stocks_qs.filter(asc_centre=asc_filter)
-
-    for st in stocks_qs:
-        if st.batch.expiry_date < today:
-            st.alert_badge = 'EXPIRED'
-            st.badge_color = 'bg-rose-100 text-rose-800 border-rose-300'
-        elif st.batch.expiry_date <= stock_alerts['near_expiry_date']:
-            st.alert_badge = 'NEAR EXPIRY'
-            st.badge_color = 'bg-amber-100 text-amber-800 border-amber-300'
-        elif st.bags_on_hand < getattr(settings, 'LOW_STOCK_THRESHOLD_BAGS', 10):
-            st.alert_badge = 'LOW STOCK'
-            st.badge_color = 'bg-orange-100 text-orange-800 border-orange-300'
-        else:
-            st.alert_badge = 'HEALTHY'
-            st.badge_color = 'bg-emerald-100 text-emerald-800 border-emerald-300'
-
-    # Role-specific Data Preparation
     context = {
         'today': today,
         'user': user,
         'is_asc_head': is_asc_head,
         'active_seasons': active_seasons,
         'open_season': open_season,
-        'stocks': stocks_qs,
-        'expired_stocks': expired_stocks,
-        'near_expiry_stocks': near_expiry_stocks,
-        'low_stocks': low_stocks,
     }
 
-    # 1. ASC OFFICER & ASC HEAD Context
-    if user.role == 'ASC_OFFICER':
-        dist_qs = FertilizerDistribution.objects.select_related('farmer', 'asc_centre', 'batch__product')
-        if asc_filter:
-            dist_qs = dist_qs.filter(asc_centre=asc_filter)
-        today_distributions = dist_qs.filter(distributed_at__date=today).order_by('-distributed_at')
-        today_total_kg = today_distributions.aggregate(total=Sum('quantity_kg'))['total'] or 0
-
-        incoming_dispatches = StockDispatch.objects.filter(
-            status=StockDispatch.StatusChoices.DISPATCHED
-        ).select_related('warehouse', 'asc_centre')
-        if asc_filter:
-            incoming_dispatches = incoming_dispatches.filter(asc_centre=asc_filter)
-
-        pending_assisted_qs = AssistedIssueApproval.objects.filter(
-            status=AssistedIssueApproval.StatusChoices.PENDING,
-            expires_at__gt=timezone.now()
-        ).select_related('farmer', 'asc_centre', 'requested_by')
-        if asc_filter:
-            pending_assisted_qs = pending_assisted_qs.filter(asc_centre=asc_filter)
-
-        context.update({
-            'today_distributions': today_distributions[:25],
-            'today_total_kg': today_total_kg,
-            'today_issue_count': today_distributions.count(),
-            'incoming_dispatches': incoming_dispatches.order_by('-dispatched_at')[:10],
-            'incoming_count': incoming_dispatches.count(),
-            'pending_assisted_requests': pending_assisted_qs[:10],
-            'pending_assisted_count': pending_assisted_qs.count(),
-        })
-
-    # 2. WAREHOUSE OFFICER Context
-    if user.role == 'WAREHOUSE_OFFICER':
-        wh_dispatches = StockDispatch.objects.select_related('warehouse', 'asc_centre', 'created_by').order_by('-dispatched_at')
-        if getattr(user, 'warehouse', None) and user.role == 'WAREHOUSE_OFFICER':
-            wh_dispatches = wh_dispatches.filter(warehouse=user.warehouse)
-
-        wh_batches = FertilizerBatch.objects.select_related('warehouse', 'product').order_by('expiry_date')
-        if getattr(user, 'warehouse', None) and user.role == 'WAREHOUSE_OFFICER':
-            wh_batches = wh_batches.filter(warehouse=user.warehouse)
-
-        context.update({
-            'wh_dispatches': wh_dispatches[:15],
-            'wh_batches': wh_batches[:15],
-            'dispatched_count': wh_dispatches.filter(status=StockDispatch.StatusChoices.DISPATCHED).count(),
-            'received_count': wh_dispatches.filter(status=StockDispatch.StatusChoices.RECEIVED).count(),
-            'discrepancy_count': wh_dispatches.filter(status=StockDispatch.StatusChoices.RECEIVED_WITH_DISCREPANCY).count(),
-        })
-
-    # 3. ADMINISTRATOR Context
+    # 1. ADMINISTRATOR Context
     if user.role == 'ADMIN' or user.is_superuser:
         all_seasons = Season.objects.all().order_by('-id')
+        officers_by_role = [
+            {
+                'role_code': 'WAREHOUSE_OFFICER',
+                'title': _('Warehouse Officers'),
+                'icon': '🏭',
+                'total': User.objects.filter(role=User.RoleChoices.WAREHOUSE_OFFICER).count(),
+                'active': User.objects.filter(role=User.RoleChoices.WAREHOUSE_OFFICER, is_active=True).count(),
+                'inactive': User.objects.filter(role=User.RoleChoices.WAREHOUSE_OFFICER, is_active=False).count(),
+            },
+            {
+                'role_code': 'ASC_OFFICER',
+                'title': _('ASC Counter Officers'),
+                'icon': '🌾',
+                'total': User.objects.filter(role=User.RoleChoices.ASC_OFFICER, is_asc_head=False).count(),
+                'active': User.objects.filter(role=User.RoleChoices.ASC_OFFICER, is_asc_head=False, is_active=True).count(),
+                'inactive': User.objects.filter(role=User.RoleChoices.ASC_OFFICER, is_asc_head=False, is_active=False).count(),
+            },
+            {
+                'role_code': 'ASC_HEAD',
+                'title': _('ASC Heads (OICs)'),
+                'icon': '🛡️',
+                'total': User.objects.filter(role=User.RoleChoices.ASC_OFFICER, is_asc_head=True).count(),
+                'active': User.objects.filter(role=User.RoleChoices.ASC_OFFICER, is_asc_head=True, is_active=True).count(),
+                'inactive': User.objects.filter(role=User.RoleChoices.ASC_OFFICER, is_asc_head=True, is_active=False).count(),
+            },
+            {
+                'role_code': 'AUDITOR',
+                'title': _('Auditors'),
+                'icon': '🔍',
+                'total': User.objects.filter(role=User.RoleChoices.AUDITOR).count(),
+                'active': User.objects.filter(role=User.RoleChoices.AUDITOR, is_active=True).count(),
+                'inactive': User.objects.filter(role=User.RoleChoices.AUDITOR, is_active=False).count(),
+            },
+        ]
+        today_dists = FertilizerDistribution.objects.filter(distributed_at__date=today)
+        today_total_dist_count = today_dists.count()
+        today_total_dist_kg = today_dists.aggregate(t=Sum('quantity_kg'))['t'] or 0
+
         context.update({
             'total_users': User.objects.count(),
             'total_farmers': Farmer.objects.count(),
             'total_ascs': ASCCentre.objects.count(),
             'total_warehouses': Warehouse.objects.count(),
             'all_seasons': all_seasons,
+            'officers_by_role': officers_by_role,
+            'today_total_dist_count': today_total_dist_count,
+            'today_total_dist_kg': today_total_dist_kg,
+            'recent_audit_logs': AuditLog.objects.select_related('user').order_by('-timestamp')[:5],
+            'recent_logs': AuditLog.objects.select_related('user').order_by('-timestamp')[:5],
+        })
+
+    # 2. WAREHOUSE OFFICER Context
+    elif user.role == 'WAREHOUSE_OFFICER':
+        wh_batches_qs = FertilizerBatch.objects.select_related('warehouse', 'product').order_by('expiry_date')
+        wh_dispatches_qs = StockDispatch.objects.select_related('warehouse', 'asc_centre', 'created_by').order_by('-dispatched_at')
+
+        total_batches_count = wh_batches_qs.count()
+        active_batches_count = wh_batches_qs.filter(expiry_date__gte=today).count()
+        dispatched_count = wh_dispatches_qs.filter(status=StockDispatch.StatusChoices.DISPATCHED).count()
+        received_count = wh_dispatches_qs.filter(status=StockDispatch.StatusChoices.RECEIVED).count()
+        discrepancy_count = wh_dispatches_qs.filter(status=StockDispatch.StatusChoices.RECEIVED_WITH_DISCREPANCY).count()
+        delivered_count = received_count + discrepancy_count
+
+        context.update({
+            'total_batches_count': total_batches_count,
+            'active_batches_count': active_batches_count,
+            'dispatched_count': dispatched_count,
+            'received_count': received_count,
+            'discrepancy_count': discrepancy_count,
+            'delivered_count': delivered_count,
+            'wh_dispatches': wh_dispatches_qs[:10],
+            'recent_dispatches': wh_dispatches_qs[:10],
+            'wh_batches': wh_batches_qs[:15],
+        })
+
+    # 3. ASC OFFICER & ASC HEAD Context (Scoped strictly to request.user.asc_centre)
+    elif user.role == 'ASC_OFFICER':
+        asc_centre = user.asc_centre
+        stocks_qs = ASCStock.objects.none()
+        total_bags_on_hand = 0
+        expiring_30_count = 0
+        low_stock_count = 0
+        expired_stocks = []
+        near_expiry_stocks = []
+        low_stocks = []
+
+        low_threshold = getattr(settings, 'LOW_STOCK_THRESHOLD_BAGS', 10)
+        near_30_date = today + timedelta(days=30)
+        near_60_date = today + timedelta(days=getattr(settings, 'NEAR_EXPIRY_THRESHOLD_DAYS', 60))
+
+        if asc_centre:
+            stocks_qs = ASCStock.objects.filter(asc_centre=asc_centre).select_related('batch__product').order_by('batch__expiry_date')
+            total_bags_on_hand = stocks_qs.aggregate(t=Sum('bags_on_hand'))['t'] or 0
+
+            for st in stocks_qs:
+                if st.batch.expiry_date < today:
+                    st.alert_badge = 'EXPIRED'
+                    st.badge_color = 'bg-rose-100 text-rose-800 border-rose-300'
+                    if st.bags_on_hand > 0:
+                        expired_stocks.append(st)
+                elif st.batch.expiry_date <= near_60_date:
+                    st.alert_badge = 'NEAR EXPIRY'
+                    st.badge_color = 'bg-amber-100 text-amber-800 border-amber-300'
+                    if st.bags_on_hand > 0:
+                        near_expiry_stocks.append(st)
+                elif st.bags_on_hand < low_threshold:
+                    st.alert_badge = 'LOW STOCK'
+                    st.badge_color = 'bg-orange-100 text-orange-800 border-orange-300'
+                    if st.bags_on_hand > 0:
+                        low_stocks.append(st)
+                else:
+                    st.alert_badge = 'HEALTHY'
+                    st.badge_color = 'bg-emerald-100 text-emerald-800 border-emerald-300'
+
+            expiring_30_count = stocks_qs.filter(
+                batch__expiry_date__gte=today,
+                batch__expiry_date__lte=near_30_date,
+                bags_on_hand__gt=0
+            ).count()
+
+            low_stock_count = stocks_qs.filter(
+                bags_on_hand__lt=low_threshold,
+                bags_on_hand__gt=0
+            ).count()
+
+        incoming_dispatches = StockDispatch.objects.none()
+        if asc_centre:
+            incoming_dispatches = StockDispatch.objects.filter(
+                asc_centre=asc_centre,
+                status=StockDispatch.StatusChoices.DISPATCHED
+            ).select_related('warehouse', 'created_by').order_by('-dispatched_at')
+
+        today_distributions = FertilizerDistribution.objects.none()
+        today_total_kg = 0
+        if asc_centre:
+            today_distributions = FertilizerDistribution.objects.filter(
+                asc_centre=asc_centre,
+                distributed_at__date=today
+            ).select_related('farmer', 'batch__product').order_by('-distributed_at')
+            today_total_kg = today_distributions.aggregate(t=Sum('quantity_kg'))['t'] or 0
+
+        pending_assisted_qs = AssistedIssueApproval.objects.none()
+        if asc_centre:
+            pending_assisted_qs = AssistedIssueApproval.objects.filter(
+                asc_centre=asc_centre,
+                status=AssistedIssueApproval.StatusChoices.PENDING,
+                expires_at__gt=timezone.now()
+            ).select_related('farmer', 'requested_by')
+
+        # Specifically for ASC HEAD:
+        head_pending_approvals = AssistedIssueApproval.objects.none()
+        head_expired_stocks = ASCStock.objects.none()
+        if is_asc_head and asc_centre:
+            head_pending_approvals = pending_assisted_qs.exclude(requested_by=user).order_by('created_at')
+            head_expired_stocks = stocks_qs.filter(
+                batch__expiry_date__lt=today,
+                bags_on_hand__gt=0
+            )
+
+        context.update({
+            'stocks': stocks_qs,
+            'total_bags_on_hand': total_bags_on_hand,
+            'expiring_30_count': expiring_30_count,
+            'low_stock_count': low_stock_count,
+            'expired_stocks': expired_stocks,
+            'near_expiry_stocks': near_expiry_stocks,
+            'low_stocks': low_stocks,
+            'incoming_dispatches': incoming_dispatches[:10],
+            'incoming_count': incoming_dispatches.count(),
+            'today_distributions': today_distributions[:25],
+            'today_issue_count': today_distributions.count(),
+            'today_total_kg': today_total_kg,
+            'pending_assisted_requests': pending_assisted_qs[:10],
+            'pending_assisted_count': pending_assisted_qs.count(),
+            'head_pending_approvals': head_pending_approvals,
+            'head_pending_count': head_pending_approvals.count(),
+            'head_expired_stocks': head_expired_stocks,
+            'head_expired_count': head_expired_stocks.count(),
         })
 
     # 4. AUDITOR Context
-    if user.role in ['AUDITOR', 'ADMIN'] or user.is_superuser:
+    elif user.role == 'AUDITOR':
         total_issues = FertilizerDistribution.objects.count()
-        assisted_issues = FertilizerDistribution.objects.filter(issue_method=FertilizerDistribution.IssueMethodChoices.ASSISTED).count()
+        assisted_issues = FertilizerDistribution.objects.filter(
+            issue_method=FertilizerDistribution.IssueMethodChoices.ASSISTED
+        ).count()
         assisted_pct = round((assisted_issues / total_issues * 100), 1) if total_issues > 0 else 0
+
+        total_discrepancies = Discrepancy.objects.count()
+        total_expired_stock_batches = ASCStock.objects.filter(
+            batch__expiry_date__lt=today,
+            bags_on_hand__gt=0
+        ).count()
+
+        security_events_count = AuditLog.objects.filter(
+            Q(action__icontains='lock') | 
+            Q(action__icontains='fail') | 
+            Q(action__icontains='deactivate') |
+            Q(action__icontains='brute')
+        ).count()
 
         discrepancies_list = Discrepancy.objects.select_related(
             'dispatch__asc_centre', 'dispatch__warehouse', 'recorded_by'
         ).order_by('-created_at')[:10]
 
+        recent_audit_logs = AuditLog.objects.select_related('user').order_by('-timestamp')[:10]
+
         context.update({
             'total_issues': total_issues,
             'assisted_issues_count': assisted_issues,
             'assisted_pct': assisted_pct,
+            'total_discrepancies': total_discrepancies,
+            'total_expired_stock_batches': total_expired_stock_batches,
+            'expired_stock_count': total_expired_stock_batches,
+            'security_events_count': security_events_count,
             'discrepancy_records': discrepancies_list,
-            'total_discrepancies': Discrepancy.objects.count(),
-            'expired_stock_count': len(stock_alerts['expired_stocks']),
-            'recent_logs': AuditLog.objects.select_related('user').order_by('-timestamp')[:12],
+            'recent_audit_logs': recent_audit_logs,
+            'recent_logs': recent_audit_logs,
         })
 
     return render(request, 'accounts/dashboard.html', context)

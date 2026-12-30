@@ -555,6 +555,50 @@ class RoleBasedAccessControlTests(TestCase):
         self.assertEqual(self.assisted_req.status, 'APPROVED')
         self.assertEqual(self.assisted_req.approved_by, self.asc_head1)
 
+    def test_asc_head_write_off_modal_present_on_inventory_and_dashboard(self):
+        """ASC Head sees write-off modal triggers and dialog on inventory and dashboard."""
+        self.client.force_login(self.asc_head1)
+
+        # Inventory page
+        inv_res = self.client.get(reverse('inventory_list'))
+        self.assertEqual(inv_res.status_code, 200)
+        self.assertContains(inv_res, 'id="writeoff-dialog"')
+        self.assertContains(inv_res, 'openWriteOffModal(')
+
+        # Dashboard page
+        dash_res = self.client.get(reverse('dashboard'))
+        self.assertEqual(dash_res.status_code, 200)
+        self.assertContains(dash_res, 'id="writeoff-dialog"')
+        self.assertContains(dash_res, 'openWriteOffModal(')
+
+    def test_asc_head_write_off_form_submission_success(self):
+        """ASC Head successfully writes off stock with valid reason and bags."""
+        self.client.force_login(self.asc_head1)
+        url = reverse('write_off_expired_stock', kwargs={'stock_id': self.stock_asc1.id})
+        res = self.client.post(url, {
+            'reason': 'Approved by Agrarian Services for chemical destruction.',
+            'bags': 5,
+            'next': reverse('dashboard')
+        }, follow=True)
+        self.assertEqual(res.status_code, 200)
+        self.stock_asc1.refresh_from_db()
+        self.assertEqual(self.stock_asc1.bags_on_hand, 15)  # was 20, subtracted 5
+        self.assertContains(res, "Successfully written off")
+
+    def test_asc_head_write_off_form_missing_reason_fails(self):
+        """Writing off stock without a justification reason returns a validation error."""
+        self.client.force_login(self.asc_head1)
+        url = reverse('write_off_expired_stock', kwargs={'stock_id': self.stock_asc1.id})
+        res = self.client.post(url, {
+            'reason': '',
+            'bags': 5,
+            'next': reverse('dashboard')
+        }, follow=True)
+        self.assertEqual(res.status_code, 200)
+        self.stock_asc1.refresh_from_db()
+        self.assertEqual(self.stock_asc1.bags_on_hand, 20)  # unchanged
+        self.assertContains(res, "A mandatory justification reason must be provided")
+
     # --------------------------------------------------------------------------
     # 7. Menu Item Visibility Per Role Tests
     # --------------------------------------------------------------------------
