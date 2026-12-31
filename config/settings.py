@@ -68,8 +68,6 @@ INSTALLED_APPS = [
     'distributions'
 ]
 
-from django.utils.translation import gettext_lazy as _
-
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -151,9 +149,9 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = 'en'
 
 LANGUAGES = [
-    ('en', _('English')),
-    ('si', _('Sinhala')),
-    ('ta', _('Tamil')),
+    ('en', 'English'),
+    ('si', 'Sinhala'),
+    ('ta', 'Tamil'),
 ]
 
 LOCALE_PATHS = [
